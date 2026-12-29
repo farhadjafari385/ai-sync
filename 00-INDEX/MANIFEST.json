@@ -1,0 +1,992 @@
+{
+  "summary": {
+    "generated_at": "2026-12-29T14:01:34.912752+00:00",
+    "bundle_name": "AI-CLI-T3-Rules-Skills-Locks",
+    "privacy_mode": "zero-tokens-zero-personal-data-zero-third-party-redistribution",
+    "total_files": 136,
+    "total_bytes": 831749,
+    "total_mb": 0.79,
+    "sections": {
+      "01-global-md-instructions": {
+        "files": 9,
+        "bytes": 72914
+      },
+      "02-hard-and-soft-locks-and-hooks": {
+        "files": 42,
+        "bytes": 352332
+      },
+      "03-skills": {
+        "files": 8,
+        "bytes": 82557
+      },
+      "04-subagents-and-personas": {
+        "files": 54,
+        "bytes": 168777
+      },
+      "05-cli-and-t3-configs": {
+        "files": 14,
+        "bytes": 23643
+      },
+      "07-runtime-tools-and-mcp": {
+        "files": 9,
+        "bytes": 131526
+      }
+    },
+    "manifest_entry_count": 136,
+    "skipped_missing": []
+  },
+  "entries": [
+    {
+      "destination": "01-global-md-instructions/antigravity-gemini/GEMINI.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 8758,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/claude/CLAUDE.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 13812,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/codex/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 13142,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/cursor/strict-engineering-rules.mdc",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3750,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/home/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3950,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/human-browser-mcp/README.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 13079,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/standards/DESIGN_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 8276,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/standards/GRAPHIFY_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3466,
+      "sanitized": true
+    },
+    {
+      "destination": "01-global-md-instructions/standards/PROD_SAFETY_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4681,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/claude-own-graphify-refresh.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1571,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-gate/GRAPHIFY_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3466,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-gate/git-post-hook.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4719,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-gate.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 31021,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-mcp-launcher.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3551,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-mcp-launcher.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1585,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/graphify-sync-all",
+      "kind": "file",
+      "files": 1,
+      "bytes": 10142,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/openclaw-token-guard/guard.js",
+      "kind": "file",
+      "files": 1,
+      "bytes": 22427,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/openclaw-token-guard/inbox.js",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3246,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/openclaw-token-guard/index.js",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4097,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/openclaw-token-guard/openclaw.plugin.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1923,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/openclaw-token-guard/package.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 660,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/opencode-graphify-plugin.js",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1945,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/PROD_SAFETY_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4681,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/compaction-guard.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3996,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/prod-gate.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 126925,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/sync-all-providers.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 5722,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/sync-all-providers.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3313,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/DESIGN_STANDARD.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 8276,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/post-checkout",
+      "kind": "file",
+      "files": 1,
+      "bytes": 96,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/post-commit",
+      "kind": "file",
+      "files": 1,
+      "bytes": 96,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/post-merge",
+      "kind": "file",
+      "files": 1,
+      "bytes": 96,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/post-rewrite",
+      "kind": "file",
+      "files": 1,
+      "bytes": 96,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/pre-commit",
+      "kind": "file",
+      "files": 1,
+      "bytes": 793,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/pre-push",
+      "kind": "file",
+      "files": 1,
+      "bytes": 7434,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-audit.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3307,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-gate.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 44240,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-init.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 15934,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/visual-check.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 19150,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/claude-settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4062,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/claude_own-settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3859,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/codex-hooks.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3013,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/cursor-hooks.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1182,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/gemini-antigravity-hooks.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 3580,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/gemini-cli-settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 433,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/git-global-ignore",
+      "kind": "file",
+      "files": 1,
+      "bytes": 46,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/gitconfig",
+      "kind": "file",
+      "files": 1,
+      "bytes": 340,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/graphify-refresh.service",
+      "kind": "file",
+      "files": 1,
+      "bytes": 299,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/graphify-refresh.timer",
+      "kind": "file",
+      "files": 1,
+      "bytes": 164,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/prod-gate-sync.path",
+      "kind": "file",
+      "files": 1,
+      "bytes": 272,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/prod-gate-sync.service",
+      "kind": "file",
+      "files": 1,
+      "bytes": 169,
+      "sanitized": true
+    },
+    {
+      "destination": "02-hard-and-soft-locks-and-hooks/systemd-and-git-wiring/shell-ai-env-overrides.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 405,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/UPSTREAM_SKILLS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1424,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/agents-skill-lock.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 5109,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/product-design-ui-ux/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 8161,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/product-design-ui-ux/references/components-and-patterns.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 6975,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/prove-core-first/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 2362,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/strict-engineering-rules/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 9598,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/strict-engineering-rules/references/html-report-guide.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 4466,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/strict-engineering-rules/scripts/generate-test-report.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 44462,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/coordinator/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 16668,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/coordinator/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 190,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/coordinator/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 234,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/coordinator/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/designer/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12617,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/designer/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 213,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/designer/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 178,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/designer/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/designer/skills/product-design-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 807,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/devops/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12606,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/devops/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 208,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/devops/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 184,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/devops/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/devops/skills/devsecops-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 843,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/growth/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12888,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/growth/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 207,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/growth/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 234,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/growth/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/growth/skills/growth-community-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 785,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/product/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12626,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/product/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 197,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/product/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 175,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/product/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/product/skills/product-management-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 759,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/qa/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12610,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/qa/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 184,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/qa/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 165,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/qa/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/qa/skills/qa-engineering-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 772,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/researcher/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12765,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/researcher/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 177,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/researcher/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 208,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/researcher/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/researcher/skills/rd-research-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 866,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/reviewer/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12859,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/reviewer/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 167,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/reviewer/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 199,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/reviewer/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/reviewer/skills/team-lead-review-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 830,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/social/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12705,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/social/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 209,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/social/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 232,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/social/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/social/skills/social-media-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 772,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/strategy/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12704,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/strategy/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 226,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/strategy/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 242,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/strategy/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/strategy/skills/market-strategy-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 752,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/writer/AGENTS.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12799,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/writer/IDENTITY.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 169,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/writer/SOUL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 202,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/writer/USER.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1137,
+      "sanitized": true
+    },
+    {
+      "destination": "04-subagents-and-personas/openclaw-workspaces/writer/skills/software-engineering-playbook/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 837,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/claude/claude-desktop-config.sanitized.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 239,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/claude/claude-mcp-servers.sanitized.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 571,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/codex/config.toml",
+      "kind": "file",
+      "files": 1,
+      "bytes": 689,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/cursor/cli-config.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 573,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/cursor/mcp.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 143,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/gemini-antigravity/antigravity-ide-argv.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 783,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/gemini-antigravity/mcp_config.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 525,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/gemini-antigravity/settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 433,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/opencode/opencode.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 665,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/t3-code/antigravity-accounts-summary.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 5958,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/t3-code/desktop-settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 91,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/t3-code/keybindings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 10171,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/t3-code/settings.sanitized.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 2524,
+      "sanitized": true
+    },
+    {
+      "destination": "05-cli-and-t3-configs/vscode/settings.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 278,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/README.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 13079,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/bin/launch-laptop-chrome.sh",
+      "kind": "file",
+      "files": 1,
+      "bytes": 1731,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/package-lock.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 43660,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/package.json",
+      "kind": "file",
+      "files": 1,
+      "bytes": 422,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/src/browser-manager.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 12668,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/src/motion.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 14893,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/src/server.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 18854,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/src/snapshot.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 9658,
+      "sanitized": true
+    },
+    {
+      "destination": "07-runtime-tools-and-mcp/human-browser-mcp/test/verify.mjs",
+      "kind": "file",
+      "files": 1,
+      "bytes": 16561,
+      "sanitized": true
+    }
+  ]
+}

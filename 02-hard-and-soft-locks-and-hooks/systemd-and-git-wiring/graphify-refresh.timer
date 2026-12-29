@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly Graphify knowledge graph freshness timer
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=60min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

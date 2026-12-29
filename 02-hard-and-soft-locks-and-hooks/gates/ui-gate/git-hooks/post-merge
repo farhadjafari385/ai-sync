@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec "$HOME/.config/graphify-gate/git-post-hook.sh" "$(basename "$0")" "$@"

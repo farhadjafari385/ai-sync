@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeToolUse": [
+      {
+        "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-cursor-pre",
+        "matcher": "^(Write|Edit|StrReplace|MultiEdit)$",
+        "timeout": 5
+      },
+      {
+        "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-cursor-pre",
+        "matcher": "^(Shell|Bash|Write|Edit|StrReplace|MultiEdit)$",
+        "timeout": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "[ ! -f '__HOME__/.cursor/skills/impeccable/scripts/impeccable' ] || '__HOME__/.cursor/skills/impeccable/scripts/impeccable' hook",
+        "matcher": "^(Write|Edit|StrReplace|MultiEdit)$",
+        "timeout": 5
+      },
+      {
+        "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-cursor-post",
+        "matcher": "^(Shell|Bash|Read|Write|Edit|StrReplace|MultiEdit)$",
+        "timeout": 5
+      }
+    ],
+    "stop": [
+      {
+        "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-cursor-stop",
+        "timeout": 10
+      },
+      {
+        "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-cursor-stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "human-browser": {
+      "command": "__NODE_BIN__",
+      "args": [
+        "__HOME__/.local/share/human-browser-mcp/src/server.mjs"
+      ],
+      "env": {
+        "DISPLAY": ":1",
+        "HUMAN_BROWSER_MODE": "headed",
+        "HUMAN_BROWSER_SPEED": "natural",
+        "HUMAN_BROWSER_SHOW_CURSOR": "true",
+        "HUMAN_BROWSER_CHROME_PATH": "__CHROME_BIN__"
+      }
+    },
+    "graphify": {
+      "command": "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh",
+      "args": []
+    }
+  }
+}

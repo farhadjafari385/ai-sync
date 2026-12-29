@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+abs_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    realpath "$1" 2>/dev/null || printf '%s' "$1"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+# Universal UI-GATE & PROD-GATE pre-commit hooks (enforces across Antigravity, Claude, Codex, ChatGPT, Cursor, OpenCode, and humans)
+node "$HOME/.config/ui-gate/ui-gate.mjs" --git-staged
+node "$HOME/.config/prod-gate/prod-gate.mjs" --git-staged
+
+# Chain to any repository-local pre-commit hook if present
+REPO_HOOK="$(git rev-parse --git-dir 2>/dev/null)/hooks/pre-commit"
+if [ -x "$REPO_HOOK" ] && [ "$(abs_path "$REPO_HOOK")" != "$(abs_path "$0")" ]; then
+  exec "$REPO_HOOK" "$@"
+fi

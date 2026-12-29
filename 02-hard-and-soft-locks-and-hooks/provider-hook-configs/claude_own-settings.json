@@ -1,0 +1,133 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5"
+  },
+  "model": "opus",
+  "enabledPlugins": {
+    "docker-development@claude-code-skills": true,
+    "engineering-advanced-skills@claude-code-skills": true,
+    "engineering-skills@claude-code-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-code-skills": {
+      "source": {
+        "source": "github",
+        "repo": "alirezarezvani/claude-skills"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "theme": "dark",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.claude/skills/impeccable/scripts/impeccable' ] || '__HOME__/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          },
+          {
+            "type": "command",
+            "command": "__HOME__/.config/prod-gate/sync-all-providers.sh",
+            "timeout": 5,
+            "statusMessage": "Syncing global safety hooks"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/graphify-gate/graphify-gate.mjs --stdin-claude-start",
+            "timeout": 5,
+            "statusMessage": "Loading Graphify index context"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-claude-pre",
+            "timeout": 5,
+            "statusMessage": "Enforcing Universal UI-GATE"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__tool_call",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-claude-pre",
+            "timeout": 5,
+            "statusMessage": "Enforcing Universal PROD-GATE"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.claude/skills/impeccable/scripts/impeccable' ] || '__HOME__/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Read|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-claude-post",
+            "timeout": 5,
+            "statusMessage": "Tracking prod verification state"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.claude/skills/impeccable/scripts/impeccable' ] || '__HOME__/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          },
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-claude-stop",
+            "timeout": 10,
+            "statusMessage": "Final Universal UI-GATE check"
+          },
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-claude-stop",
+            "timeout": 10,
+            "statusMessage": "Final Universal PROD-GATE check"
+          }
+        ]
+      }
+    ]
+  }
+}

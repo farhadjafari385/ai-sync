@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh",
+      "args": []
+    }
+  }
+}

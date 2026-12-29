@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bash syntax check
+        run: bash -n ai-sync bootstrap.sh install.sh verify.sh lib/*.sh
+
+      - name: Bash 3.2 compatibility & zero-rolling check
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          for rel in ["ai-sync", "bootstrap.sh", "lib/platform.sh", "lib/kitsune.sh",
+                      "lib/detect.sh", "lib/tui.sh", "lib/update.sh", "lib/sync.sh", "lib/verify.sh"]:
+              lines = [l for l in pathlib.Path(rel).read_text().splitlines() if not l.lstrip().startswith("#")]
+              txt = "\n".join(lines)
+              for pat, lbl in [
+                  (r"\bdeclare\s+-A\b", "declare -A"),
+                  (r"\$\{[^}]*,,\}", "${var,,}"),
+                  (r"\$\{[^}]*\^\^\}", "${var^^}"),
+                  (r"\breadarray\b", "readarray"),
+                  (r"\bmapfile\b", "mapfile"),
+                  (r"\|&", "|&"),
+              ]:
+                  assert not re.search(pat, txt), f"Bash 3.2 violation {lbl} in {rel}"
+          for rel in ["ai-sync", "ai-sync.ps1", "lib/kitsune.sh", "lib/tui.sh"]:
+              txt = pathlib.Path(rel).read_text()
+              for tok in ("barrel-roll", "spin-dash", "ROLL_F"):
+                  assert tok not in txt, f"Forbidden rolling token {tok} in {rel}"
+          print("BASH32_AND_ANIM_OK")
+          PY
+
+      - name: PowerShell pure-ASCII & balance check
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          for rel in ["ai-sync.ps1", "bootstrap.ps1", "install.ps1", "verify.ps1"]:
+              b = pathlib.Path(rel).read_bytes()
+              assert all(x < 128 for x in b), f"Non-ASCII byte in {rel}"
+              t = b.decode("ascii")
+              assert "`e" not in t, f"PS 5.1 incompatible backtick-e in {rel}"
+              assert t.count("{") == t.count("}"), f"Unbalanced braces in {rel}"
+              assert t.count("(") == t.count(")"), f"Unbalanced parens in {rel}"
+          print("POWERSHELL_ASCII_OK")
+          PY
+
+      - name: Safety & UI gate self-tests
+        run: |
+          node 02-hard-and-soft-locks-and-hooks/gates/prod-gate/prod-gate.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-gate.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-gate.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/visual-check.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-init.mjs --self-test
+          node --check 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-audit.mjs
+
+      - name: Repo hygiene, secret-leak & third-party license guard
+        run: |
+          node scripts/check-clean-repo.mjs --self-test
+          node scripts/check-clean-repo.mjs
+
+      - name: Zero hardcoded home-path leak check
+        run: |
+          ! grep -rnI -E '/home/[a-zA-Z0-9._-]+/\.' 01-global-md-instructions 02-hard-and-soft-locks-and-hooks 05-cli-and-t3-configs lib ai-sync bootstrap.sh install.sh verify.sh | grep -v '/home/user/'

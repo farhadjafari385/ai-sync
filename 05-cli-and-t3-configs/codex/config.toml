@@ -1,0 +1,31 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+model_context_window = 1_050_000
+model_auto_compact_token_limit = 700_000
+
+[desktop]
+migratedFollowUpQueueToSteer = true
+
+[mcp_servers.human-browser]
+command = "__NODE_BIN__"
+args = ["__HOME__/.local/share/human-browser-mcp/src/server.mjs"]
+
+[mcp_servers.human-browser.env]
+DISPLAY = ":1"
+HUMAN_BROWSER_CHROME_PATH = "__CHROME_BIN__"
+HUMAN_BROWSER_MODE = "headed"
+HUMAN_BROWSER_SHOW_CURSOR = "true"
+HUMAN_BROWSER_SPEED = "natural"
+
+[mcp_servers.graphify]
+command = "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh"
+args = []
+
+[model_providers]
+[agents]
+
+[tui]
+screen_reader_detection_done = true
+
+[features]
+memories = false

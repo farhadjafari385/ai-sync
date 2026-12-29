@@ -1,0 +1,16 @@
+{
+  "name": "human-browser-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Human-motion Playwright/CDP MCP server for natural browser interaction across AI providers",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "playwright-core": "^1.66.1",
+    "zod": "^3.25.76"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node test/verify.mjs"
+  }
+}

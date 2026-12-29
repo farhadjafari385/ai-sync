@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync global AI safety rules and hooks across all provider accounts
+
+[Service]
+Type=oneshot
+ExecStart=__HOME__/.config/prod-gate/sync-all-providers.sh

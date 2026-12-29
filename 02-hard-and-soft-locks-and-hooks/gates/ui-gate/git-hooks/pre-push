@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Global pre-push dispatcher installed at ~/.config/ui-gate/git-hooks/pre-push.
+# Portable across Linux, macOS (BSD), and Git Bash on Windows.
+# Guarantees every repository executes its own .githooks/pre-push (or a fast stack
+# fallback), runs git-lfs first, logs bypasses, validates non-executable hooks, and
+# uses a ref/hook/flag-scoped TTL cache for clean working trees.
+set -uo pipefail
+
+# Ensure user-installed toolchains are visible in non-interactive git pushes.
+for cand in "$HOME/.local/bin" "/opt/homebrew/bin" "/usr/local/go/bin" "/usr/local/bin"; do
+  [ -d "$cand" ] && PATH="$cand:$PATH"
+done
+if [ -d "$HOME/.nvm/versions/node" ]; then
+  LATEST_NVM_BIN="$(find "$HOME/.nvm/versions/node" -maxdepth 2 -type d -name bin 2>/dev/null | (sort -V 2>/dev/null || sort) | tail -n 1 || true)"
+  [ -n "$LATEST_NVM_BIN" ] && PATH="$LATEST_NVM_BIN:$PATH"
+fi
+export PATH
+
+abs_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    realpath "$1" 2>/dev/null || printf '%s' "$1"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+hash256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 "$1" | awk '{print $NF}'
+  else
+    echo "hook"
+  fi
+}
+
+hash256_stdin() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 | awk '{print $NF}'
+  else
+    cksum | awk '{print $1}'
+  fi
+}
+
+file_mtime() {
+  if stat -c %Y "$1" >/dev/null 2>&1; then
+    stat -c %Y "$1"
+  elif stat -f %m "$1" >/dev/null 2>&1; then
+    stat -f %m "$1"
+  else
+    echo 0
+  fi
+}
+
+REMOTE_NAME="${1:-}"
+REMOTE_URL="${2:-}"
+
+REFS_FILE="$(mktemp)"
+trap 'rm -f "$REFS_FILE"' EXIT
+cat > "$REFS_FILE"
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+GIT_DIR="$(git rev-parse --absolute-git-dir 2>/dev/null || echo "$REPO_ROOT/.git")"
+GIT_COMMON_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || git rev-parse --git-common-dir 2>/dev/null || echo "$GIT_DIR")"
+SELF_REAL="$(abs_path "$0")"
+
+# 1. Forward to git-lfs FIRST (even on bypass or delete-only pushes).
+if [ -f "$REPO_ROOT/.gitattributes" ] && grep -q 'filter=lfs' "$REPO_ROOT/.gitattributes" 2>/dev/null; then
+  if ! command -v git-lfs >/dev/null 2>&1; then
+    echo "pre-push: BLOCKED (repo uses Git LFS but git-lfs is missing)" >&2
+    exit 1
+  fi
+  git lfs pre-push "$@" < "$REFS_FILE" || { echo "pre-push: BLOCKED (git-lfs pre-push failed)" >&2; exit 1; }
+fi
+
+# 2. Logged escape hatch for emergencies only (never silent, never skips git-lfs).
+if [ -n "${PRE_PUSH_BYPASS_REASON:-}" ]; then
+  BYPASS_LOG="$HOME/.config/ui-gate/pre-push-bypass.log"
+  mkdir -p "$(dirname "$BYPASS_LOG")"
+  refs_oneline="$(tr '\n' ';' < "$REFS_FILE")"
+  (umask 077; printf '%s | %s | %s | %s | %s\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$REPO_ROOT" "${REMOTE_NAME:-unknown}" "$refs_oneline" "$PRE_PUSH_BYPASS_REASON" >> "$BYPASS_LOG")
+  echo "pre-push: WARNING bypassing checks (reason: ${PRE_PUSH_BYPASS_REASON}; logged to $BYPASS_LOG)" >&2
+  exit 0
+fi
+
+# 3. Discover repo-level hook (fail loudly if present but not executable; check worktree + common dir).
+HOOK_TO_RUN=""
+find_repo_hook() {
+  local cand="$1"
+  [ -e "$cand" ] || return 1
+  if [ "$(abs_path "$cand")" = "$SELF_REAL" ]; then
+    return 1
+  fi
+  if [ ! -x "$cand" ]; then
+    echo "pre-push: BLOCKED ($cand exists but is not executable)" >&2
+    exit 1
+  fi
+  HOOK_TO_RUN="$cand"
+  return 0
+}
+
+find_repo_hook "$REPO_ROOT/.githooks/pre-push" \
+  || find_repo_hook "$GIT_DIR/hooks/pre-push" \
+  || find_repo_hook "$GIT_COMMON_DIR/hooks/pre-push" \
+  || true
+
+# 4. Delete-only pushes: still run repo hook if present (protected-branch deletion guards).
+ZERO="0000000000000000000000000000000000000000"
+has_non_delete=0
+while read -r _ local_sha _ _; do
+  [ -n "${local_sha:-}" ] && [ "$local_sha" != "$ZERO" ] && has_non_delete=1
+done < "$REFS_FILE"
+if [ "$has_non_delete" -eq 0 ]; then
+  if [ -n "$HOOK_TO_RUN" ]; then
+    "$HOOK_TO_RUN" "$@" < "$REFS_FILE"
+    exit $?
+  fi
+  exit 0
+fi
+
+# 5. Clean-tree check + hardened TTL cache key (tree + remote + refs + hook hash + PRE_PUSH_* flags).
+CLEAN=0
+if [ -z "$(git status --porcelain --ignore-submodules=dirty 2>/dev/null)" ]; then
+  CLEAN=1
+else
+  echo "pre-push: WARNING working tree has uncommitted changes; local checks inspect working tree and pass will not be cached." >&2
+fi
+
+TREE="$(git rev-parse 'HEAD^{tree}' 2>/dev/null || true)"
+TTL="${PRE_PUSH_CACHE_TTL:-21600}"
+if [ -n "$HOOK_TO_RUN" ]; then
+  HOOK_HASH="$(hash256_file "$HOOK_TO_RUN")"
+else
+  HOOK_HASH="auto"
+fi
+FLAGS_HASH="$(env | grep '^PRE_PUSH_' | sort || true)"
+CACHE_KEY="$(printf 'tree=%s\nremote=%s\nurl=%s\nhook=%s\nflags=%s\nrefs:\n%s\n' \
+  "$TREE" "$REMOTE_NAME" "$REMOTE_URL" "$HOOK_HASH" "$FLAGS_HASH" "$(cat "$REFS_FILE")" | hash256_stdin | cut -c1-24)"
+CACHE_FILE="$GIT_DIR/pre-push-passed-$CACHE_KEY"
+
+if [ "$CLEAN" -eq 1 ] && [ -n "$TREE" ] && [ "${PRE_PUSH_FORCE:-0}" != "1" ] && [ -f "$CACHE_FILE" ]; then
+  now="$(date +%s)"
+  mtime="$(file_mtime "$CACHE_FILE")"
+  if [ "$((now - mtime))" -le "$TTL" ]; then
+    echo "pre-push: cached PASS (key $CACHE_KEY, age $((now - mtime))s <= ${TTL}s)"
+    exit 0
+  fi
+fi
+
+RAN_ANY=0
+run_checks() {
+  # 1. Prefer discovered repo-local hook
+  if [ -n "$HOOK_TO_RUN" ]; then
+    RAN_ANY=1
+    "$HOOK_TO_RUN" "$@" < "$REFS_FILE"
+    return $?
+  fi
+
+  # 2. Lightweight auto-detected stack fallback for repos without a hook
+  if [ -f "$REPO_ROOT/package.json" ] && [ -d "$REPO_ROOT/node_modules" ]; then
+    local pkg_mgr="npm"
+    if [ -f "$REPO_ROOT/pnpm-lock.yaml" ] && command -v pnpm >/dev/null 2>&1; then
+      pkg_mgr="pnpm"
+    fi
+    if node -e 'const s=require(process.argv[1]).scripts||{}; process.exit(s.typecheck?0:1)' "$REPO_ROOT/package.json" 2>/dev/null; then
+      RAN_ANY=1
+      echo "pre-push: [auto] running $pkg_mgr run typecheck..."
+      (cd "$REPO_ROOT" && "$pkg_mgr" run typecheck) || return $?
+    fi
+    if node -e 'const s=require(process.argv[1]).scripts||{}; process.exit(s.lint?0:1)' "$REPO_ROOT/package.json" 2>/dev/null; then
+      RAN_ANY=1
+      echo "pre-push: [auto] running $pkg_mgr run lint..."
+      (cd "$REPO_ROOT" && "$pkg_mgr" run lint) || return $?
+    fi
+  elif [ -f "$REPO_ROOT/composer.json" ] && [ -x "$REPO_ROOT/vendor/bin/pint" ]; then
+    RAN_ANY=1
+    echo "pre-push: [auto] running vendor/bin/pint --test..."
+    (cd "$REPO_ROOT" && ./vendor/bin/pint --test) || return $?
+  elif [ -f "$REPO_ROOT/pyproject.toml" ] && command -v ruff >/dev/null 2>&1; then
+    RAN_ANY=1
+    echo "pre-push: [auto] running ruff check..."
+    (cd "$REPO_ROOT" && ruff check .) || return $?
+  elif [ -f "$REPO_ROOT/go.mod" ] && command -v go >/dev/null 2>&1; then
+    RAN_ANY=1
+    echo "pre-push: [auto] running go vet ./..."
+    (cd "$REPO_ROOT" && go vet ./...) || return $?
+  fi
+  return 0
+}
+
+run_checks "$@"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  exit "$rc"
+fi
+
+if [ "$CLEAN" -eq 1 ] && [ "$RAN_ANY" -eq 1 ] && [ -n "$TREE" ]; then
+  rm -f "$GIT_DIR"/pre-push-passed-*
+  touch "$CACHE_FILE"
+fi
+exit 0

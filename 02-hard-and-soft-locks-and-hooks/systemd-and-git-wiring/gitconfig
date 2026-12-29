@@ -1,0 +1,13 @@
+# Template ~/.gitconfig (all personal identity and local paths stripped)
+[user]
+	name = YOUR_NAME
+	email = your-email@example.com
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+[credential]
+	helper = cache
+[core]
+	hooksPath = __HOME__/.config/ui-gate/git-hooks

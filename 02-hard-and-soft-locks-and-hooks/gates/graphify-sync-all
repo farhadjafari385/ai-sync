@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Incremental freshness sync for all Graphify 0.9.132 project indexes.
+
+Modes:
+  graphify-sync-all            Rebuild only stale/missing indexes and update global graph.
+  graphify-sync-all --status   Report index stats and staleness without modifying anything.
+  graphify-sync-all --force    Force full rebuild of every project and refresh global graph.
+"""
+from __future__ import annotations
+
+import datetime
+import fnmatch
+import hashlib
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+try:
+    import fcntl  # Unix
+except ImportError:
+    fcntl = None  # type: ignore[assignment]
+
+try:
+    import msvcrt  # Windows
+except ImportError:
+    msvcrt = None  # type: ignore[assignment]
+
+GRAPHIFY_BIN = (
+    shutil.which("graphify")
+    or str(
+        pathlib.Path.home()
+        / ".local"
+        / "bin"
+        / ("graphify.exe" if sys.platform.startswith("win") else "graphify")
+    )
+)
+GRAPHIFY_VERSION = "0.9.132"
+
+# (directory, global_tag_or_none)
+PROJECTS: list[tuple[str, str | None]] = [
+    # Add your local repository paths on the new laptop, e.g.:
+    # (str(pathlib.Path.home() / "projects" / "my-app"), "my-app"),
+]
+
+ALWAYS_SKIP_DIRS = {
+    ".git",
+    "graphify-out",
+    "node_modules",
+    "vendor",
+    ".pnpm-store",
+    ".expo",
+    ".next",
+    "dist",
+    "build",
+    "coverage",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".hypothesis",
+    ".import_linter_cache",
+    ".idea",
+    ".claude-code-gui",
+    ".vmlab",
+    ".builder",
+    ".taste-skill",
+}
+
+SOURCE_EXTS = {
+    ".py", ".pyi", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
+    ".go", ".php", ".rs", ".java", ".kt", ".kts", ".cs", ".rb", ".c", ".cc", ".cpp",
+    ".cxx", ".h", ".hh", ".hpp", ".sql", ".sh", ".bash", ".zsh", ".vue", ".svelte",
+    ".astro", ".swift", ".scala", ".lua", ".dart", ".ex", ".exs", ".erl", ".hrl",
+    ".r", ".jl", ".mq5", ".mqh", ".proto", ".graphql", ".gql", ".tf", ".hcl",
+    ".md", ".mdx", ".yml", ".yaml", ".toml", ".json",
+}
+
+
+def load_ignore_patterns(root: pathlib.Path) -> list[str]:
+    ignore_file = root / ".graphifyignore"
+    if not ignore_file.is_file():
+        return []
+    patterns: list[str] = []
+    for raw in ignore_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith("!"):
+            continue
+        patterns.append(line)
+    return patterns
+
+
+def is_ignored(rel: str, name: str, is_dir: bool, patterns: list[str]) -> bool:
+    if is_dir and name in ALWAYS_SKIP_DIRS:
+        return True
+    for pat in patterns:
+        dir_only = pat.endswith("/")
+        anchored = pat.startswith("/")
+        p = pat.strip("/")
+        if dir_only:
+            if not is_dir:
+                continue
+            if anchored:
+                if rel == p or rel.startswith(p + "/"):
+                    return True
+            else:
+                if name == p or fnmatch.fnmatch(name, p) or fnmatch.fnmatch(rel, p):
+                    return True
+        else:
+            if anchored:
+                if fnmatch.fnmatch(rel, p):
+                    return True
+            else:
+                if fnmatch.fnmatch(name, p) or fnmatch.fnmatch(rel, p):
+                    return True
+    return False
+
+
+def find_newest_source(root: pathlib.Path, graph_mtime: float) -> tuple[bool, str]:
+    """Return (is_stale, newest_relative_path)."""
+    patterns = load_ignore_patterns(root)
+    newest_path = ""
+    newest_mtime = graph_mtime
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dp = pathlib.Path(dirpath)
+        rel_dir = "" if dp == root else dp.relative_to(root).as_posix()
+        # Prune ignored directories in place
+        kept_dirs: list[str] = []
+        for d in dirnames:
+            rel_d = f"{rel_dir}/{d}" if rel_dir else d
+            if not is_ignored(rel_d, d, True, patterns):
+                kept_dirs.append(d)
+        dirnames[:] = kept_dirs
+        for fname in filenames:
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in SOURCE_EXTS:
+                continue
+            rel_f = f"{rel_dir}/{fname}" if rel_dir else fname
+            if is_ignored(rel_f, fname, False, patterns):
+                continue
+            if fname in {"package-lock.json", "pnpm-lock.yaml", "composer.lock", "uv.lock", "Cargo.lock"}:
+                continue
+            try:
+                st = os.stat(dp / fname)
+            except OSError:
+                continue
+            if st.st_mtime > newest_mtime:
+                newest_mtime = st.st_mtime
+                newest_path = rel_f
+    return (bool(newest_path), newest_path)
+
+
+def read_summary(root: pathlib.Path) -> dict | None:
+    gdir = root / "graphify-out"
+    sp = gdir / ".graphify_summary.json"
+    gp = gdir / "graph.json"
+    if sp.is_file():
+        try:
+            return json.loads(sp.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    if gp.is_file():
+        try:
+            d = json.loads(gp.read_text(encoding="utf-8"))
+            nodes = d.get("nodes", [])
+            edges = d.get("links", d.get("edges", []))
+            comms = {n.get("community") for n in nodes if n.get("community") is not None}
+            return {
+                "nodes": len(nodes),
+                "edges": len(edges),
+                "communities": len(comms),
+                "version": GRAPHIFY_VERSION,
+            }
+        except Exception:
+            return None
+    return None
+
+
+def write_summary(root: pathlib.Path) -> dict:
+    gdir = root / "graphify-out"
+    gp = gdir / "graph.json"
+    d = json.loads(gp.read_text(encoding="utf-8"))
+    nodes = d.get("nodes", [])
+    edges = d.get("links", d.get("edges", []))
+    comms = {n.get("community") for n in nodes if n.get("community") is not None}
+    summary = {
+        "nodes": len(nodes),
+        "edges": len(edges),
+        "communities": len(comms),
+        "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "version": GRAPHIFY_VERSION,
+    }
+    tmp = gdir / ".graphify_summary.json.tmp"
+    tmp.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, gdir / ".graphify_summary.json")
+    return summary
+
+
+def rebuild_project(root: pathlib.Path, tag: str | None, force: bool) -> int:
+    lock_key = hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:12]
+    lock_path = os.path.join(tempfile.gettempdir(), f"graphify-rebuild-{lock_key}.lock")
+    with open(lock_path, "a+", encoding="utf-8") as lf:
+        locked = False
+        try:
+            if fcntl is not None:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+            elif msvcrt is not None:
+                lf.seek(0)
+                msvcrt.locking(lf.fileno(), msvcrt.LK_NBLCK, 1)
+                locked = True
+        except (BlockingIOError, OSError):
+            print(f"[SKIP locked] {root}")
+            return 0
+        try:
+            env = os.environ.copy()
+            env.pop("GRAPHIFY_OUT", None)
+            env["PYTHONHASHSEED"] = "0"
+            cmd = [GRAPHIFY_BIN, "update", "."]
+            if force:
+                cmd.append("--force")
+            print(f"[REBUILD] {root} ({' '.join(cmd)})", flush=True)
+            res = subprocess.run(cmd, cwd=str(root), env=env)
+            if res.returncode != 0:
+                print(f"[FAIL rc={res.returncode}] {root}", file=sys.stderr, flush=True)
+                return res.returncode
+            summary = write_summary(root)
+            print(
+                f"[OK] {root}: {summary['nodes']} nodes, {summary['edges']} edges, "
+                f"{summary['communities']} communities",
+                flush=True,
+            )
+            if tag:
+                gp = root / "graphify-out" / "graph.json"
+                gres = subprocess.run(
+                    [GRAPHIFY_BIN, "global", "add", str(gp), "--as", tag],
+                    env=env,
+                )
+                if gres.returncode != 0:
+                    print(f"[WARN global add rc={gres.returncode}] {tag}", file=sys.stderr, flush=True)
+            return 0
+        finally:
+            if locked and msvcrt is not None:
+                try:
+                    lf.seek(0)
+                    msvcrt.locking(lf.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+
+
+def main() -> int:
+    args = set(sys.argv[1:])
+    status_only = "--status" in args
+    force = "--force" in args
+    rc = 0
+    for proj, tag in PROJECTS:
+        root = pathlib.Path(proj)
+        if not root.is_dir():
+            print(f"[MISSING] {proj}")
+            continue
+        gp = root / "graphify-out" / "graph.json"
+        has_graph = gp.is_file()
+        if status_only:
+            summary = read_summary(root)
+            if not has_graph:
+                print(f"MISSING  tag={tag or '-':10s} {proj}")
+                continue
+            gm = gp.stat().st_mtime
+            stale, newest = find_newest_source(root, gm)
+            dt = datetime.datetime.fromtimestamp(gm).strftime("%Y-%m-%d %H:%M")
+            n = summary.get("nodes", "?") if summary else "?"
+            e = summary.get("edges", "?") if summary else "?"
+            c = summary.get("communities", "?") if summary else "?"
+            state = f"STALE({newest})" if stale else "FRESH"
+            print(f"{state:36s} {dt}  n={str(n):>6s} e={str(e):>7s} c={str(c):>4s}  tag={tag or '-':10s} {proj}")
+            continue
+        if force or not has_graph:
+            if rebuild_project(root, tag, force=True) != 0:
+                rc = 1
+            continue
+        stale, newest = find_newest_source(root, gp.stat().st_mtime)
+        if stale:
+            print(f"[STALE] {proj} (newer: {newest})", flush=True)
+            if rebuild_project(root, tag, force=False) != 0:
+                rc = 1
+        else:
+            print(f"[FRESH] {proj}")
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

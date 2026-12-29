@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai",
+  "mcp": {
+    "servers": {
+      "human-browser": {
+        "type": "local",
+        "command": [
+          "__NODE_BIN__",
+          "__HOME__/.local/share/human-browser-mcp/src/server.mjs"
+        ],
+        "environment": {
+          "DISPLAY": ":1",
+          "HUMAN_BROWSER_MODE": "headed",
+          "HUMAN_BROWSER_SPEED": "natural",
+          "HUMAN_BROWSER_SHOW_CURSOR": "true",
+          "HUMAN_BROWSER_CHROME_PATH": "__CHROME_BIN__"
+        }
+      },
+      "graphify": {
+        "type": "local",
+        "command": [
+          "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh"
+        ]
+      }
+    }
+  }
+}

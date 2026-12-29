@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh",
+      "args": []
+    }
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "read_file|list_directory",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.local/bin/graphify hook-guard gemini",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

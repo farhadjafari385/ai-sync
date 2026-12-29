@@ -1,0 +1,333 @@
+#!/usr/bin/env bash
+# ai-sync v2.0 — 3D-Spin Kitsune cross-platform installer, updater, verifier & rollback tool
+# for AI-CLI-T3-Rules-Skills-Locks (Linux, macOS Bash 3.2+, Git Bash on Windows).
+#
+# Usage:
+#   ai-sync [tui|install|sync|update|check-update|setup-graphify|verify|status|doctor|rollback|help|version] [options]
+#
+# Options:
+#   --yes, -y              Non-interactive mode (no TUI prompt)
+#   --dry-run              Show actions without modifying files
+#   --skip-tools           Skip graphifyy==0.9.132 & human-browser-mcp npm ci
+#   --skip-scheduler       Skip enabling systemd/launchd background timers
+#   --skip-systemd         Alias for --skip-scheduler (install.sh compatibility)
+#   --keep-proxy           Preserve HTTP_PROXY/HTTPS_PROXY/NO_PROXY in Claude settings
+#   --no-extra-skills      Skip the 12 extra claude_own skills
+#   --include-vscode       Opt in to merging VS Code User/settings.json
+#   --include-openclaw     Opt in to installing OpenClaw workspaces & token guard
+#   --only <csv>           Sync only listed CLIs (claude,codex,antigravity,cursor,opencode,t3,vscode,openclaw)
+#   --bundle               Update bundle repo/tarball (with `update`)
+#   --cli                  Update installed AI CLIs (opt-in, with `update`)
+#   --remote <url>         Git or .tar.gz URL for bundle updates
+#   --force                Allow update on dirty git tree
+#   --list                 List rollback snapshots (with `rollback`)
+#   --snapshot <id|latest> Snapshot ID for rollback
+#   --backup-dir <dir>     Custom snapshot directory path
+#   --target-home <dir>    Override target HOME directory
+#   --theme <name>         cobalt-rose (default) | rose-cobalt | slate-duo
+#   --anim <mode>          3d-spin (default, 4 FPS) | static
+#   --ascii                Force pure ASCII / monochrome output
+#   -h, --help             Show this help
+#   -v, --version          Show version
+set -euo pipefail
+
+AI_SYNC_VERSION="1.0.0"
+AI_SYNC_GITHUB_REPO="${AI_SYNC_REPO:-farhadjafari385/ai-sync}"
+
+# Resolve symlinked entrypoint portably (macOS Bash 3.2 + Linux + Git Bash)
+_resolve_self_dir() {
+  local src="${BASH_SOURCE[0]}"
+  local dir
+  while [ -L "$src" ]; do
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    case "$src" in
+      /*) ;;
+      *) src="$dir/$src" ;;
+    esac
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+BUNDLE_ROOT="$(_resolve_self_dir)"
+if [ -f "$BUNDLE_ROOT/VERSION" ]; then
+  AI_SYNC_VERSION="$(head -n 1 "$BUNDLE_ROOT/VERSION" | tr -d ' \r\n')"
+fi
+
+# Source modular libraries (Bash 3.2 compatible)
+. "$BUNDLE_ROOT/lib/platform.sh"
+. "$BUNDLE_ROOT/lib/kitsune.sh"
+. "$BUNDLE_ROOT/lib/detect.sh"
+. "$BUNDLE_ROOT/lib/tui.sh"
+. "$BUNDLE_ROOT/lib/update.sh"
+. "$BUNDLE_ROOT/lib/sync.sh"
+. "$BUNDLE_ROOT/lib/verify.sh"
+
+OS_NAME="$(detect_os)"
+PYTHON_BIN="$(detect_python || true)"
+TARGET_HOME="${HOME:?HOME must be set}"
+
+SUBCMD=""
+YES_MODE=0
+DRY_RUN=0
+SKIP_TOOLS=0
+SKIP_SCHEDULER=0
+KEEP_PROXY=0
+NO_EXTRA_SKILLS=0
+INCLUDE_VSCODE=0
+INCLUDE_OPENCLAW=0
+ONLY_CSV=""
+UPD_BUNDLE=0
+UPD_CLI=0
+REMOTE_URL=""
+FORCE_MODE=0
+LIST_SNAPSHOTS=0
+SNAPSHOT_ID="latest"
+BACKUP_DIR=""
+FORCE_ASCII=0
+
+show_help() {
+  sed -n '2,32p' "$BUNDLE_ROOT/ai-sync" | sed 's/^# \{0,1\}//'
+}
+
+# Parse command and options
+while [ $# -gt 0 ]; do
+  case "$1" in
+    tui|install|sync|update|check-update|setup-graphify|verify|status|doctor|rollback|help|version)
+      if [ -z "$SUBCMD" ]; then
+        SUBCMD="$1"
+      else
+        echo "ERROR: unexpected extra command: $1" >&2
+        exit 2
+      fi
+      ;;
+    --yes|-y) YES_MODE=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+    --skip-tools) SKIP_TOOLS=1 ;;
+    --skip-scheduler|--skip-systemd) SKIP_SCHEDULER=1 ;;
+    --keep-proxy) KEEP_PROXY=1 ;;
+    --no-extra-skills) NO_EXTRA_SKILLS=1 ;;
+    --include-vscode) INCLUDE_VSCODE=1 ;;
+    --include-openclaw) INCLUDE_OPENCLAW=1 ;;
+    --only)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --only requires a comma-separated list" >&2; exit 2; }
+      ONLY_CSV="$1"
+      ;;
+    --only=*) ONLY_CSV="${1#--only=}" ;;
+    --bundle) UPD_BUNDLE=1 ;;
+    --cli) UPD_CLI=1 ;;
+    --remote)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --remote requires a URL" >&2; exit 2; }
+      REMOTE_URL="$1"
+      ;;
+    --remote=*) REMOTE_URL="${1#--remote=}" ;;
+    --force) FORCE_MODE=1 ;;
+    --list) LIST_SNAPSHOTS=1 ;;
+    --snapshot)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --snapshot requires an id or 'latest'" >&2; exit 2; }
+      SNAPSHOT_ID="$1"
+      ;;
+    --snapshot=*) SNAPSHOT_ID="${1#--snapshot=}" ;;
+    --backup-dir)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --backup-dir requires a path" >&2; exit 2; }
+      BACKUP_DIR="$1"
+      ;;
+    --backup-dir=*) BACKUP_DIR="${1#--backup-dir=}" ;;
+    --target-home)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --target-home requires a path" >&2; exit 2; }
+      TARGET_HOME="$1"
+      ;;
+    --target-home=*) TARGET_HOME="${1#--target-home=}" ;;
+    --theme)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --theme requires cobalt-rose|rose-cobalt|slate-duo" >&2; exit 2; }
+      TUI_THEME="$1"
+      ;;
+    --theme=*) TUI_THEME="${1#--theme=}" ;;
+    --anim|--roll)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --anim requires 3d-spin|static" >&2; exit 2; }
+      TUI_ANIM_MODE="$1"
+      ;;
+    --anim=*) TUI_ANIM_MODE="${1#--anim=}" ;;
+    --roll=*) TUI_ANIM_MODE="${1#--roll=}" ;;
+    --ascii) FORCE_ASCII=1 ;;
+    -h|--help)
+      show_help
+      exit 0
+      ;;
+    -v|--version)
+      printf 'ai-sync %s (%s)\n' "$AI_SYNC_VERSION" "$OS_NAME"
+      exit 0
+      ;;
+    *)
+      echo "ERROR: unknown option: $1" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+case "$TUI_THEME" in
+  cobalt-rose|rose-cobalt|slate-duo) ;;
+  *) echo "ERROR: invalid --theme: $TUI_THEME" >&2; exit 2 ;;
+esac
+case "$TUI_ANIM_MODE" in
+  3d-spin|static) ;;
+  *) echo "ERROR: invalid --anim: $TUI_ANIM_MODE (expected 3d-spin|static)" >&2; exit 2 ;;
+esac
+
+TUI_COLOR_MODE="$(detect_color_mode "$FORCE_ASCII")"
+if [ ! -t 1 ] && [ "$FORCE_ASCII" -eq 0 ]; then
+  # Keep clean plain output when piped unless explicitly requested
+  TUI_COLOR_MODE="ascii"
+fi
+kitsune_prebake "$TUI_ANIM_MODE" "$TUI_THEME" "$TUI_COLOR_MODE"
+
+detect_all "$TARGET_HOME" "$OS_NAME" "$INCLUDE_VSCODE" "$INCLUDE_OPENCLAW" "$ONLY_CSV"
+
+if [ "$SUBCMD" != "help" ] && [ "$SUBCMD" != "version" ] && [ "$SUBCMD" != "check-update" ]; then
+  check_github_release "$TARGET_HOME" "$AI_SYNC_VERSION" "$AI_SYNC_GITHUB_REPO" 0
+  if [ "$UPDATE_AVAILABLE" -eq 1 ]; then
+    TUI_NOTICE="New release v${UPDATE_LATEST_VER} available (current v${AI_SYNC_VERSION}) - press F4 to update"
+  elif [ -z "$HOST_GRAPHIFY_VER" ]; then
+    TUI_NOTICE="Tip: graphify not installed - run 'ai-sync setup-graphify' to install & auto-config"
+  fi
+fi
+
+if [ -z "$SUBCMD" ]; then
+  if [ -t 0 ] && [ -t 1 ] && [ "$YES_MODE" -eq 0 ]; then
+    SUBCMD="tui"
+  else
+    SUBCMD="status"
+  fi
+fi
+
+case "$SUBCMD" in
+  help)
+    show_help
+    exit 0
+    ;;
+  version)
+    printf 'ai-sync %s (%s)\n' "$AI_SYNC_VERSION" "$OS_NAME"
+    exit 0
+    ;;
+  status|doctor)
+    tui_status_table "$OS_NAME" "$TARGET_HOME"
+    if [ "$UPDATE_AVAILABLE" -eq 1 ]; then
+      printf '  [update] New release v%s available (current v%s) - run: ai-sync update\n' "$UPDATE_LATEST_VER" "$AI_SYNC_VERSION"
+      printf '           %s\n\n' "$UPDATE_RELEASE_URL"
+    fi
+    if [ -z "$HOST_GRAPHIFY_VER" ]; then
+      printf '  [tip]    Graphify (codebase knowledge graph) is not installed.\n'
+      printf '           Install & auto-configure MCP + hooks: ai-sync setup-graphify\n\n'
+    fi
+    exit 0
+    ;;
+  setup-graphify)
+    setup_graphify "$BUNDLE_ROOT" "$TARGET_HOME" "$OS_NAME" "$DRY_RUN"
+    exit $?
+    ;;
+  check-update)
+    check_github_release "$TARGET_HOME" "$AI_SYNC_VERSION" "$AI_SYNC_GITHUB_REPO" 1
+    if [ "$UPDATE_AVAILABLE" -eq 1 ]; then
+      tui_warn "New release available: v${UPDATE_LATEST_VER} (current v${AI_SYNC_VERSION})"
+      printf '  Release: %s\n' "$UPDATE_RELEASE_URL"
+      printf '  Update:  ai-sync update\n'
+    elif [ -n "$UPDATE_LATEST_VER" ]; then
+      tui_ok "Up to date: ai-sync v${AI_SYNC_VERSION} (latest v${UPDATE_LATEST_VER} on ${AI_SYNC_GITHUB_REPO})"
+    else
+      tui_warn "Could not reach GitHub releases for ${AI_SYNC_GITHUB_REPO} (offline or no release yet)."
+    fi
+    exit 0
+    ;;
+  verify)
+    trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM).\n" >&2; exit 130' INT TERM
+    if [ -z "${PYTHON_BIN:-}" ]; then
+      tui_err "Python 3 is required for ai-sync verify."
+      exit 1
+    fi
+    run_verify "$TARGET_HOME" "$SKIP_TOOLS" "$OS_NAME"
+    exit $?
+    ;;
+  rollback)
+    if [ -z "${PYTHON_BIN:-}" ]; then
+      tui_err "Python 3 is required for ai-sync rollback."
+      exit 1
+    fi
+    if [ "$LIST_SNAPSHOTS" -eq 1 ]; then
+      run_python "$BUNDLE_ROOT/lib/merge.py" snapshot-list --target-home "$TARGET_HOME"
+      exit $?
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then
+      run_python "$BUNDLE_ROOT/lib/merge.py" rollback --target-home "$TARGET_HOME" --snapshot "$SNAPSHOT_ID" --dry-run
+    else
+      run_python "$BUNDLE_ROOT/lib/merge.py" rollback --target-home "$TARGET_HOME" --snapshot "$SNAPSHOT_ID"
+    fi
+    exit $?
+    ;;
+  update)
+    trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM).\n" >&2; exit 130' INT TERM
+    rc=0
+    if [ "$UPD_BUNDLE" -eq 0 ] && [ "$UPD_CLI" -eq 0 ]; then
+      UPD_BUNDLE=1
+    fi
+    if [ "$UPD_BUNDLE" -eq 1 ]; then
+      update_bundle "$BUNDLE_ROOT" "$TARGET_HOME" "$REMOTE_URL" "$FORCE_MODE" "$DRY_RUN" || rc=1
+    fi
+    if [ "$UPD_CLI" -eq 1 ]; then
+      update_clis "$DRY_RUN" || rc=1
+    fi
+    exit "$rc"
+    ;;
+  install|sync)
+    trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM). Any pre-write snapshot stays safe in %s/.ai-sync/snapshots/.\n" "$TARGET_HOME" >&2; exit 130' INT TERM
+    run_sync
+    exit $?
+    ;;
+  tui)
+    tui_run "$OS_NAME"
+    case "$TUI_ACTION" in
+      sync)
+        trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM). Any pre-write snapshot stays safe in %s/.ai-sync/snapshots/.\n" "$TARGET_HOME" >&2; exit 130' INT TERM
+        run_sync
+        exit $?
+        ;;
+      dry-run)
+        trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM). No files were modified.\n" >&2; exit 130' INT TERM
+        DRY_RUN=1
+        run_sync
+        exit $?
+        ;;
+      update)
+        trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM).\n" >&2; exit 130' INT TERM
+        update_bundle "$BUNDLE_ROOT" "$TARGET_HOME" "$REMOTE_URL" "$FORCE_MODE" "$DRY_RUN"
+        exit $?
+        ;;
+      verify)
+        trap 'printf "\nai-sync: aborted by signal (SIGINT/SIGTERM).\n" >&2; exit 130' INT TERM
+        run_verify "$TARGET_HOME" "$SKIP_TOOLS" "$OS_NAME"
+        exit $?
+        ;;
+      rollback)
+        run_python "$BUNDLE_ROOT/lib/merge.py" snapshot-list --target-home "$TARGET_HOME"
+        rb_rc=$?
+        printf '\nTo restore a snapshot: ./ai-sync rollback --snapshot <id>  (add --dry-run to preview)\n'
+        exit "$rb_rc"
+        ;;
+      kill)
+        printf 'ai-sync: aborted by kill shortcut (F9 / Ctrl+X) - no changes made.\n' >&2
+        exit 130
+        ;;
+      *)
+        printf 'ai-sync: exited cleanly (no changes made).\n'
+        exit 0
+        ;;
+    esac
+    ;;
+esac

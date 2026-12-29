@@ -1,0 +1,113 @@
+{
+  "favorites": [
+    {
+      "provider": "antigravity",
+      "model": "gemini-pro-orchestrator-neon"
+    },
+    {
+      "provider": "antigravity",
+      "model": "gemini-4-neon"
+    },
+    {
+      "provider": "antigravity",
+      "model": "gemini-helium"
+    }
+  ],
+  "providerModelPreferences": {
+    "opencode": {
+      "hiddenModels": [],
+      "modelOrder": []
+    },
+    "codex": {
+      "hiddenModels": [],
+      "modelOrder": []
+    }
+  },
+  "projectSettingsFolded": true,
+  "providerDisplayNamesMigrated": true,
+  "githubStarPromptDismissed": true,
+  "idleCompaction": "onReturn",
+  "providerInstances": {
+    "antigravity": {
+      "driver": "antigravity",
+      "displayName": "Antigravity",
+      "enabled": true,
+      "usageAccess": "allowed"
+    },
+    "claudeAgent": {
+      "driver": "claudeAgent",
+      "displayName": "Claude",
+      "enabled": true,
+      "usageAccess": "allowed",
+      "config": {
+        "autoCompactWindow": "250000"
+      }
+    },
+    "codex": {
+      "driver": "codex",
+      "displayName": "Codex",
+      "enabled": true,
+      "usageAccess": "allowed",
+      "config": {
+        "customModels": []
+      }
+    },
+    "opencode": {
+      "driver": "opencode",
+      "displayName": "OpenCode",
+      "enabled": false,
+      "config": {
+        "serverPassword": "<REDACTED>",
+        "customModels": []
+      }
+    }
+  },
+  "mcpServers": {
+    "human-browser": {
+      "enabled": true,
+      "transport": {
+        "type": "stdio",
+        "command": "__NODE_BIN__",
+        "args": [
+          "__HOME__/.local/share/human-browser-mcp/src/server.mjs"
+        ],
+        "env": [
+          {
+            "name": "DISPLAY",
+            "value": ":1",
+            "sensitive": false
+          },
+          {
+            "name": "HUMAN_BROWSER_CHROME_PATH",
+            "value": "__CHROME_BIN__",
+            "sensitive": false
+          },
+          {
+            "name": "HUMAN_BROWSER_MODE",
+            "value": "headed",
+            "sensitive": false
+          },
+          {
+            "name": "HUMAN_BROWSER_SHOW_CURSOR",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "HUMAN_BROWSER_SPEED",
+            "value": "natural",
+            "sensitive": false
+          }
+        ]
+      }
+    },
+    "graphify": {
+      "enabled": true,
+      "transport": {
+        "type": "stdio",
+        "command": "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh",
+        "args": [],
+        "env": []
+      }
+    }
+  }
+}

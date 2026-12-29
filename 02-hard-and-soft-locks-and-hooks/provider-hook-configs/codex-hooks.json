@@ -1,0 +1,90 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.config/prod-gate/sync-all-providers.sh",
+            "timeout": 5,
+            "statusMessage": "Syncing global safety hooks"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-codex-pre",
+            "timeout": 5,
+            "statusMessage": "Enforcing Universal UI-GATE"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|shell|exec_command|Edit|Write|apply_patch|spawn_agent|delegate_task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-codex-pre",
+            "timeout": 5,
+            "statusMessage": "Enforcing Universal PROD-GATE"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.agents/skills/impeccable/scripts/impeccable' ] || '__HOME__/.agents/skills/impeccable/scripts/impeccable' hook",
+            "commandWindows": "cmd /c if exist \"\\home\\__USER__\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \"\\home\\__USER__\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|shell|exec_command|Read|Edit|Write|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-codex-post",
+            "timeout": 5,
+            "statusMessage": "Tracking prod verification state"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.agents/skills/impeccable/scripts/impeccable' ] || '__HOME__/.agents/skills/impeccable/scripts/impeccable' hook",
+            "commandWindows": "cmd /c if exist \"\\home\\__USER__\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \"\\home\\__USER__\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          },
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-codex-stop",
+            "timeout": 10,
+            "statusMessage": "Final Universal UI-GATE check"
+          },
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-codex-stop",
+            "timeout": 10,
+            "statusMessage": "Final Universal PROD-GATE check"
+          }
+        ]
+      }
+    ]
+  }
+}

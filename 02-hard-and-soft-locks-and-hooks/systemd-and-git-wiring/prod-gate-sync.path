@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch T3 Antigravity provider accounts dir and auto-sync global rules and hooks
+
+[Path]
+PathChanged=__HOME__/.t3/userdata/providers/antigravity
+PathModified=__HOME__/.t3/userdata/providers/antigravity
+MakeDirectory=no
+
+[Install]
+WantedBy=default.target

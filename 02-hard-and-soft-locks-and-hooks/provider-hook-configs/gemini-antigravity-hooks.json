@@ -1,0 +1,122 @@
+{
+  "impeccable": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' ] || '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "[ ! -f '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' ] || '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' hook",
+        "timeout": 30
+      }
+    ]
+  },
+  "ui-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-antigravity-pre",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node __HOME__/.config/ui-gate/ui-gate.mjs --stdin-antigravity-stop",
+        "timeout": 10
+      }
+    ]
+  },
+  "prod-gate": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "__HOME__/.config/prod-gate/sync-all-providers.sh --json",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|mcp_t3-code_delegate_task|mcp_t3-code_tool_call|delegate_task|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-antigravity-pre",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command|read_file|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-antigravity-post",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-antigravity-stop",
+        "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "node __HOME__/.config/prod-gate/compaction-guard.mjs --stdin-antigravity-stop",
+        "timeout": 5
+      }
+    ]
+  },
+  "graphify-gate": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node __HOME__/.config/graphify-gate/graphify-gate.mjs --stdin-antigravity-start",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/graphify-gate/graphify-gate.mjs --stdin-antigravity-pre",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command|mcp_graphify_.*|.*query_graph.*|.*get_node.*|.*get_neighbors.*|.*shortest_path.*|.*god_nodes.*|.*get_community.*|.*get_section.*|.*affected.*|.*graph_stats.*|.*import_cycles.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node __HOME__/.config/graphify-gate/graphify-gate.mjs --stdin-antigravity-post",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

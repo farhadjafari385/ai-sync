@@ -1,0 +1,238 @@
+{
+  "providers_root": "__HOME__/.t3/userdata/providers/antigravity",
+  "accounts": [
+    {
+      "account_id": "<account-1>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "full-access"
+        ]
+      }
+    },
+    {
+      "account_id": "<account-2>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "auto",
+          "full-access"
+        ]
+      }
+    },
+    {
+      "account_id": "<account-3>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "auto",
+          "full-access"
+        ]
+      }
+    },
+    {
+      "account_id": "<account-4>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "auto",
+          "full-access"
+        ]
+      }
+    },
+    {
+      "account_id": "<account-5>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "auto",
+          "full-access"
+        ]
+      }
+    },
+    {
+      "account_id": "<account-6>",
+      "GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/GEMINI.md"
+      },
+      "config/GEMINI.md": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/GEMINI.md"
+      },
+      "config/hooks.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/hooks.json"
+      },
+      "config/mcp_config.json": {
+        "exists": true,
+        "is_symlink": true,
+        "target": "__HOME__/.gemini/config/mcp_config.json"
+      },
+      "config/skills.json": {
+        "entries": [
+          {
+            "path": "__HOME__/.gemini/config/skills"
+          }
+        ]
+      },
+      "t3-runtime-modes.json": {
+        "authMethod": "oauth-personal",
+        "modes": [
+          "approval-required",
+          "auto-accept-edits",
+          "auto",
+          "full-access"
+        ]
+      }
+    }
+  ]
+}

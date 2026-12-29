@@ -1,0 +1,9 @@
+{
+  "preferences": {
+    "coworkLegacyRootGrantsPruned": true,
+    "launchPreviewPersistedWorkspaces": [],
+    "launchPreviewSessionScopedSessions": [],
+    "coworkScheduledTasksEnabled": false,
+    "ccdScheduledTasksEnabled": false
+  }
+}

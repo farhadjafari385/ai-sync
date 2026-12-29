@@ -1,0 +1,11 @@
+[Unit]
+Description=Incremental Graphify knowledge graph refresh (idle priority)
+After=default.target
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONHASHSEED=0
+ExecStart=__HOME__/.local/bin/graphify-sync-all
