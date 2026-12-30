@@ -457,7 +457,6 @@ function renderReport(spec) {
       border-top: 3px solid var(--accent);
       border-radius: var(--radius);
       padding: 24px 28px;
-      box-shadow: var(--shadow-sm);
     }
 
     .header-top {
@@ -600,7 +599,6 @@ function renderReport(spec) {
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px 18px;
-      box-shadow: var(--shadow-sm);
     }
 
     .kpi-label {
@@ -649,7 +647,6 @@ function renderReport(spec) {
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px 24px;
-      box-shadow: var(--shadow-sm);
       min-width: 0;
     }
 

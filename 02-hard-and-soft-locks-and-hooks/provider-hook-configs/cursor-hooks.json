@@ -15,7 +15,7 @@
     ],
     "postToolUse": [
       {
-        "command": "[ ! -f '__HOME__/.cursor/skills/impeccable/scripts/impeccable' ] || '__HOME__/.cursor/skills/impeccable/scripts/impeccable' hook",
+        "command": "node __HOME__/.config/ui-gate/impeccable-bridge.mjs --stdin-cursor-post",
         "matcher": "^(Write|Edit|StrReplace|MultiEdit)$",
         "timeout": 5
       },

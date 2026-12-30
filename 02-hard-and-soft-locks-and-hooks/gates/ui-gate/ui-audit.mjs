@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-audit — Global Enterprise UI Architecture & Anti-Wireframe Auditor (v3.0)
+ * ui-audit — Global Enterprise UI Architecture & Anti-Wireframe Auditor (v4.0)
  * Runs ui-gate.mjs --audit-project on a single repository or every repo under a parent workspace.
  * Zero external dependencies — pure Node.js ESM.
  */
@@ -41,7 +41,7 @@ if (allIdx !== -1) {
   if (jsonMode) {
     console.log(JSON.stringify(reports, null, 2));
   } else {
-    console.log(`Enterprise UI Architecture Audit (v3.0) — ${baseDir}\n`);
+    console.log(`Enterprise UI Architecture Audit (v4.0) — ${baseDir}\n`);
     console.log(`${pad('PROJECT', 18)} ${pad('APPS', 26)} ${pad('GRADE', 8)} ${pad('ERR', 5)} ${pad('WARN', 5)} TOP ISSUES`);
     console.log('-'.repeat(108));
     for (const rep of reports) {

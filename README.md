@@ -30,7 +30,7 @@ ai-sync install --yes   # Non-interactive sync (use --dry-run to preview)
 ai-sync setup-graphify  # Install & auto-configure Graphify MCP + hooks
 ai-sync check-update    # Check GitHub for new releases now
 ai-sync update          # Pull latest release from GitHub (--cli updates CLIs too)
-ai-sync verify          # Run all 12 verification checks
+ai-sync verify          # Run all 13 verification checks
 ai-sync rollback --list # Inspect or restore automatic pre-write snapshots
 ```
 
@@ -62,13 +62,13 @@ ai-sync setup-graphify --dry-run  # Preview changes without writing
 | **Codex / ChatGPT** (`CX`) | On | `~/.codex/{AGENTS.md,hooks.json,config.toml}` (preserves `[projects]`), skills, Linux `cua_node` |
 | **Antigravity / Gemini** (`AG`) | On | `~/.gemini/config/{GEMINI.md,hooks.json,mcp_config.json}`, `~/.gemini/settings.json`, SecureCoder plugin, all T3 Antigravity accounts |
 | **Cursor** (`CR`) | On | `~/.cursor/rules/strict-engineering-rules.mdc`, `hooks.json`, `mcp.json`, `cli-config.json`, skills, agents, plugins |
-| **OpenCode** (`OC`) | On | `~/.config/opencode/{AGENTS.md,opencode.json,plugins/graphify.js}`, skills, commands |
+| **OpenCode** (`OC`) | On | `~/.config/opencode/{AGENTS.md,opencode.json,plugins/{graphify.js,ui-gate.js}}`, skills, commands |
 | **T3 Code** (`T3`) | On | `~/.t3/userdata/{settings.json,keybindings.json,desktop-settings.json}` (preserves `providerInstances`) |
 | **VS Code** (`VS`) | Opt-in | OS-specific `User/settings.json` (`--include-vscode`) |
 | **OpenClaw** (`OW`) | Opt-in | `11` sanitized workspaces + `openclaw-token-guard` (`--include-openclaw`) |
 
 **Included Gates, Hooks, MCPs & Schedulers:**
-- **Safety & UI Gates:** `prod-gate` (`160/160` assertions, incl. Lock #7 anti-leak & anti-third-party-redistribution pre-commit guard), `ui-gate` v3 (`DESIGN_STANDARD.md` v3 + `ui-gate.mjs` + `visual-check.mjs` v2 + `ui-audit` + `ui-init`), `graphify-gate`, and `scripts/check-clean-repo.mjs` (CI + `verify` hygiene/secret/license guard)
+- **Safety & UI Gates:** `prod-gate` (`221/221` assertions, incl. Lock #7 anti-leak/anti-vendor pre-commit guard, Lock #8 Delivery Contract & anti-stub guard, and Lock #9 Enterprise UI/UX workflow/model/visual-receipt lock), `ui-gate` v4 (`DESIGN_STANDARD.md` v4 + `ui-gate.mjs` v4 + `visual-check.mjs` v3 + `impeccable-bridge.mjs` + `ui-audit` v4 + `ui-init` v4 + `policy.json`), `graphify-gate`, and `scripts/check-clean-repo.mjs` (CI + `verify` hygiene/secret/license guard)
 - **Global Git Hooks (`core.hooksPath`):** `pre-commit`, `pre-push`, `post-commit`, `post-checkout`, `post-merge`, `post-rewrite` + global gitignore
 - **MCP Servers:** `human-browser-mcp` (portable `os.homedir()` runtime) & `graphify` (`graphifyy==0.9.132`)
 - **Skills (100% original MIT only):** `3` original canonical skills (`strict-engineering-rules`, `product-design-ui-ux`, `prove-core-first`) + upstream reference manifest (`03-skills/UPSTREAM_SKILLS.md` & `agents-skill-lock.json`; zero third-party vendor files redistributed)
@@ -85,7 +85,7 @@ ai-sync setup-graphify --dry-run  # Preview changes without writing
 | `F2` / `d` | Safe dry-run preview (writes zero files) |
 | `F3` / `a` | Toggle pure ASCII / monochrome display |
 | `F4` / `u` | Update bundle from GitHub |
-| `F5` / `v` | Run 12-check verification suite |
+| `F5` / `v` | Run 13-check verification suite |
 | `F6` / `b` | List rollback snapshots & restore command |
 | `F7` / `t` | Cycle theme (`cobalt-rose` / `rose-cobalt` / `slate-duo`) |
 | `F8` / `p` | Pause / resume 3D-Spin Kitsune (4 FPS) |

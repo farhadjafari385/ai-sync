@@ -87,7 +87,7 @@ else
   fail "2. graphify-gate self-test" "rc=$rc output=$(printf '%s' "$out" | tail -n 3 | tr '\n' ' ')"
 fi
 
-# 3. ui-gate v3 + visual-check v2 + ui-init self-tests & smoke test
+# 3. ui-gate v4 + visual-check v3 + impeccable-bridge + ui-init self-tests & smoke test
 TMP_UI="$(mktemp -d "$TMP_BASE/verify-ui-XXXXXX")"
 cat > "$TMP_UI/clean.html" <<'HTML'
 <!doctype html>
@@ -115,19 +115,23 @@ ui_self="$(node "$TARGET_HOME/.config/ui-gate/ui-gate.mjs" --self-test 2>&1)"
 rc_ui_self=$?
 vc_self="$(node "$TARGET_HOME/.config/ui-gate/visual-check.mjs" --self-test 2>&1)"
 rc_vc_self=$?
+ib_self="$(node "$TARGET_HOME/.config/ui-gate/impeccable-bridge.mjs" --self-test 2>&1)"
+rc_ib_self=$?
 init_self="$(node "$TARGET_HOME/.config/ui-gate/ui-init.mjs" --self-test 2>&1)"
 rc_init_self=$?
 ui_bin_err=""
 [ -x "$TARGET_HOME/.local/bin/ui-audit" ] || ui_bin_err="${ui_bin_err}missing:ui-audit "
 [ -x "$TARGET_HOME/.local/bin/ui-init" ] || ui_bin_err="${ui_bin_err}missing:ui-init "
+[ -f "$TARGET_HOME/.config/ui-gate/policy.json" ] || ui_bin_err="${ui_bin_err}missing:policy.json "
+node --check "$TARGET_HOME/.config/opencode/plugins/ui-gate.js" >/dev/null 2>&1 || ui_bin_err="${ui_bin_err}bad:opencode-ui-gate "
 if grep -q -- '--dfns-' "$TARGET_HOME/.agents/skills/product-design-ui-ux/SKILL.md" 2>/dev/null; then
   ui_bin_err="${ui_bin_err}stale-devops-skill "
 fi
 rm -rf "$TMP_UI"
-if [ "$rc_clean" -eq 0 ] && [ "$rc_slop" -ne 0 ] && [ "$rc_ui_self" -eq 0 ] && [ "$rc_vc_self" -eq 0 ] && [ "$rc_init_self" -eq 0 ] && [ -z "$ui_bin_err" ]; then
-  ok "3. ui-gate v3, visual-check v2, ui-init, ui-audit & unified skill OK"
+if [ "$rc_clean" -eq 0 ] && [ "$rc_slop" -ne 0 ] && [ "$rc_ui_self" -eq 0 ] && [ "$rc_vc_self" -eq 0 ] && [ "$rc_ib_self" -eq 0 ] && [ "$rc_init_self" -eq 0 ] && [ -z "$ui_bin_err" ]; then
+  ok "3. ui-gate v4, visual-check v3, impeccable-bridge, ui-init, ui-audit & unified skill OK"
 else
-  fail "3. ui-gate v3 suite" "clean=$rc_clean slop=$rc_slop ui_self=$rc_ui_self vc_self=$rc_vc_self init_self=$rc_init_self bin='$ui_bin_err'"
+  fail "3. ui-gate v4 suite" "clean=$rc_clean slop=$rc_slop ui_self=$rc_ui_self vc_self=$rc_vc_self ib_self=$rc_ib_self init_self=$rc_init_self bin='$ui_bin_err'"
 fi
 
 # 4. prod-gate.mjs --stdin-claude-pre protocol

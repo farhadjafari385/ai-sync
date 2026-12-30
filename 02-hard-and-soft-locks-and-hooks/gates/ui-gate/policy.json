@@ -1,0 +1,20 @@
+{
+  "preferredUiProvider": "claudeAgent_2",
+  "preferredUiModel": "claude-opus-5-6",
+  "weakUiModels": [
+    "flash",
+    "flash_lite",
+    "helium",
+    "haiku",
+    "mini",
+    "nano",
+    "gemini-helium-low",
+    "gemini-helium-medium",
+    "gemini-helium-high",
+    "gemini-carbon-low",
+    "gemini-carbon-medium",
+    "gemini-hydrogen-low"
+  ],
+  "flagshipScreenLimit": 2,
+  "requireHighResUiRead": true
+}

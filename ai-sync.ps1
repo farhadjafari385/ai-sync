@@ -351,8 +351,12 @@ function Invoke-InstallPipeline {
   Copy-FileSafe (Join-Path $gates "ui-gate\DESIGN_STANDARD.md") (Join-Path $TargetHome ".config\ui-gate\DESIGN_STANDARD.md") $SnapDir
   Copy-FileSafe (Join-Path $gates "ui-gate\ui-gate.mjs") (Join-Path $TargetHome ".config\ui-gate\ui-gate.mjs") $SnapDir
   Copy-FileSafe (Join-Path $gates "ui-gate\visual-check.mjs") (Join-Path $TargetHome ".config\ui-gate\visual-check.mjs") $SnapDir
+  Copy-FileSafe (Join-Path $gates "ui-gate\impeccable-bridge.mjs") (Join-Path $TargetHome ".config\ui-gate\impeccable-bridge.mjs") $SnapDir
   Copy-FileSafe (Join-Path $gates "ui-gate\ui-audit.mjs") (Join-Path $TargetHome ".config\ui-gate\ui-audit.mjs") $SnapDir
   Copy-FileSafe (Join-Path $gates "ui-gate\ui-init.mjs") (Join-Path $TargetHome ".config\ui-gate\ui-init.mjs") $SnapDir
+  if (-not (Test-Path (Join-Path $TargetHome ".config\ui-gate\policy.json"))) {
+    Copy-FileSafe (Join-Path $gates "ui-gate\policy.json") (Join-Path $TargetHome ".config\ui-gate\policy.json") $SnapDir
+  }
   if (-not $DryRun) {
     Invoke-MergePy @("link-or-copy", "--src", (Join-Path $TargetHome ".config\ui-gate\ui-audit.mjs"), "--dst", (Join-Path $TargetHome ".local\bin\ui-audit")) | Out-Null
     Invoke-MergePy @("link-or-copy", "--src", (Join-Path $TargetHome ".config\ui-gate\ui-init.mjs"), "--dst", (Join-Path $TargetHome ".local\bin\ui-init")) | Out-Null
@@ -369,6 +373,7 @@ function Invoke-InstallPipeline {
   Copy-FileSafe (Join-Path $gates "claude-own-graphify-refresh.sh") (Join-Path $TargetHome ".config\graphify-gate\claude-own-graphify-refresh.sh") $SnapDir
   Copy-FileSafe (Join-Path $gates "graphify-sync-all") (Join-Path $TargetHome ".local\bin\graphify-sync-all") $SnapDir
   Copy-FileSafe (Join-Path $gates "opencode-graphify-plugin.js") (Join-Path $TargetHome ".config\opencode\plugins\graphify.js") $SnapDir
+  Copy-FileSafe (Join-Path $gates "opencode-ui-gate-plugin.js") (Join-Path $TargetHome ".config\opencode\plugins\ui-gate.js") $SnapDir
 
   $gitCmd = Get-Command "git" -ErrorAction SilentlyContinue
   if ($gitCmd -and (-not $DryRun)) {

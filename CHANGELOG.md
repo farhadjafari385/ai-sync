@@ -2,6 +2,27 @@
 
 All notable changes to `ai-sync` are documented in this file.
 
+## [1.4.0] - 2026-12-30
+
+### Added & Hardened — Enterprise UI/UX Zero-Defect Architecture (UI-GATE v4 + VISUAL-CHECK v3 + IMPECCABLE-BRIDGE + PROD-GATE Lock #9)
+- **UI-GATE v4 (`40/40` self-tests) & UI-AUDIT v4 (`ui-gate.mjs`, `ui-audit.mjs`, `ui-init.mjs`):**
+  - **Tailwind CSS v4 Cascade Layer Law (`TAILWIND_V4_UNLAYERED_OVERRIDE` & `UNSAFE_RAW_SAFE_AREA_PADDING`):** Brace-depth CSS parser hard-blocks unlayered rules after `@import "tailwindcss"` (which silently override `@layer utilities` and wipe `<main>` padding to `0px`) and blocks raw `padding: env(safe-area-inset-*)` without `calc()`/`max()`. Also audits compiled `dist/assets/*.css` bundles.
+  - **Anti-Wireframe & Craft Enforcement:** Blocks raw native `<select>` walls in Golden Stack/Radix apps (`NO_RAW_NATIVE_SELECT_WALL`), `variant="primary"` inside `.map()` loops (`NO_PRIMARY_BUTTON_SPAM`), double elevation combining `1px solid` border + drop shadow on non-overlay cards (`NO_DOUBLE_ELEVATION`), and raw internal prefixed hex IDs/UUIDs as headlines (`NO_RAW_INTERNAL_ID_PRIMARY`).
+  - **Project-Level React RTL Detection:** Detects RTL/bilingual repos at project root and enforces logical Tailwind classes (`RTL_REACT_PHYSICAL_TAILWIND`), blocks Latin `font-mono` breaking Persian numerals (`RTL_PERSIAN_FONT_MONO`), and blocks hardcoded English prose inside i18n-enabled views (`RTL_HARDCODED_ENGLISH_IN_I18N`).
+  - **Non-Inflated `ui-audit` v4 & Clean `ui-init` v4:** Runs file-level `ui-gate` v4 + compiled CSS checks (never awards Grade A when any hard error exists); `ui-init` wraps starter CSS strictly inside `@layer base`/`@layer components` and emits modern `PRODUCT.md` sections.
+- **VISUAL-CHECK v3 (`25/25` self-tests incl. live Chromium fixtures):**
+  - Adds authenticated multi-route traversal (`--auth-script`, `--cookie`, `--routes`, `--click-nav`, `--dark`, `--rtl`, `--toggle-rtl`) and hard-fails login-wall-only runs in `admin`/`terminal` modes (`VISUAL_LOGIN_WALL_ONLY`).
+  - Verifies `<main>` content padding (`>= 12px`) and sidebar/topbar/viewport edge gaps (`>= 8px`, `VISUAL_ZERO_CONTENT_PADDING` / `VISUAL_EDGE_FLUSH_CONTROL`), real WCAG 2.2 AA computed contrast (`VISUAL_LOW_CONTRAST`), raw prefixed hex ID headlines anywhere in `<main>` (`VISUAL_RAW_ID_HEADLINE`), Persian monospace numeral & untranslated RTL checks (`VISUAL_RTL_MONO_PERSIAN_NUMERAL`, `VISUAL_RTL_UNTRANSLATED_ENGLISH`), primary-CTA spam (`VISUAL_PRIMARY_CTA_SPAM`), visible raw `<select>`s (`VISUAL_NATIVE_SELECT_RENDERED`), degenerate single-bar full-width charts (`VISUAL_DEGENERATE_CHART`), and writes tamper-evident `visual-receipt.json` (with PNG SHA-256 hashes).
+- **Original MIT Impeccable Bridge (`impeccable-bridge.mjs`, `7/7` self-tests):**
+  - Translates Antigravity/Cursor hook payloads to locally installed upstream `impeccable` and emits strict Antigravity protojson (`{"decision":"continue"}` on Stop) instead of silently failing open.
+  - Fixes Ubuntu 23.10+/24.04 AppArmor unprivileged userns Chromium sandbox crashes on `--detect-url` via an ephemeral `--no-sandbox` launcher shim.
+- **PROD-GATE Lock #9 (`221/221` self-tests):**
+  - **9A (`SKILL_PREREQ_MISSING` v2):** App UI edits require reading both a UI skill AND `DESIGN_STANDARD.md` / `PRODUCT.md` / `DESIGN.md` / `craft-floor.md`.
+  - **9B (`UI_DELEGATE_WEAK_MODEL`):** Gates delegating UI builds to fast/weak models (`flash`, `helium`, `haiku`, `mini`) or non-Opus multi-screen builds (`policy.json` configurable, defaults to `claudeAgent_2` Opus) and fixes monorepo `apps/*` UI path detection.
+  - **9C (`UI_FLAGSHIP_GATE_UNAPPROVED`):** Blocks creating screen #3+ before proving flagship screen(s) with a passing `visual-check` v3 receipt.
+  - **9D (`UNVERIFIED_UI_VISUAL_RECEIPT`, `UNAUTHENTICATED_UI_RECEIPT`, `LOW_RES_UI_INSPECTION`):** Blocks `Stop` on substantial/multi-screen UI builds without a fresh authenticated passing `visual-receipt.json` and high-res (`MediaResolution !== "low"`) screenshot `read_file`.
+- **Full Provider & Git Parity:** Added `opencode-ui-gate-plugin.js`, Git `pre-push` `ui-audit` v4 gate for changed frontend repos, `impeccable` symlink syncing in `sync-all-providers.{sh,mjs}`, updated `DESIGN_STANDARD.md` v4, `product-design-ui-ux` v4, `PROD_SAFETY_STANDARD.md` §6, `HARD_AND_SOFT_LOCKS.md`, and all 5 global CLI rule files.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added & Hardened — Anti-Premature-Done & Full-Plan Delivery Contract Lock (Lock #8)

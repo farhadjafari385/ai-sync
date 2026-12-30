@@ -65,10 +65,22 @@ function defaultState() {
     aiMediaEditedFiles: [],
     mediaInspectedTs: 0,
     mediaInspectedFile: '',
+    mediaInspectedLowRes: false,
     uiVisualEditedTs: 0,
     uiVisualEditedFiles: [],
     uiEditedChars: 0,
+    newUiScreenFiles: [],
     readSkills: [],
+    readDesignRefs: [],
+    visualReceiptTs: 0,
+    visualReceiptPath: '',
+    visualReceiptStatus: '',
+    visualReceiptMode: '',
+    visualReceiptAuthenticated: false,
+    visualReceiptRoutes: 0,
+    visualReceiptRtl: false,
+    visualReceiptDark: false,
+    uiGateCheckedTs: 0,
     lastCodeEditTs: 0,
     lastCodeEditFiles: [],
     lastExecPassTs: 0,
@@ -181,10 +193,59 @@ const UI_SUBSTANTIAL_CHARS = 2000;
 const UI_NEW_FILE_MIN_CHARS = 800;
 const IS_DELEGATION_TOOL_RE = /^(?:(?:mcp[_-]{1,2}t3-code[_-]{1,2})?delegate_task|invoke_subagent|Agent|Task|spawn_agent)$/i;
 const NON_AUTHORING_ROLE_RE = /^(research|explore|review|test|plan|guide|image-generator|claude-code-guide|statusline-setup)$/i;
-const DELEGATE_UI_FILE_RE = /(?:^|[\s"'`([\/])[^\s"'`]*\.(?:tsx|jsx|vue|svelte|astro|css|scss|sass|less|html|htm)\b|(?:^|[\s"'`([\/])(?:frontend|admin|mobile)\/(?:src|app)\/(?:pages|components|layouts|\(tabs\)|screens|views)\b/i;
-const DELEGATE_UI_INTENT_RE = /\b(redesign|responsive\s+(?:ui|ux|layout|page|pages|view|views|screen|screens|grid|detail|history|dashboard|design|fix|fixes)|ui\/ux|ui\s+(?:redesign|polish|overhaul|layout|component|components|page|pages|screen|screens|views?)|(?:page|component)\s+(?:layout|redesign|styling|ui|ux)|frontend\s+(?:page|pages|view|views|ui|layout|redesign|component|components)|css\s+(?:layout|styling|grid|flex)|landing\s+page|design\s+system|visual\s+(?:redesign|polish|overhaul)|mobile\s+layout|tailwind|material[\s-]ui|\bmui\b)\b/i;
+const DELEGATE_UI_FILE_RE = /(?:^|[\s"'`([\/])[^\s"'`]*\.(?:tsx|jsx|vue|svelte|astro|css|scss|sass|less|html|htm)\b|(?:^|[\s"'`([\/])(?:apps\/[a-z0-9_-]+|frontend|admin|storefront|backoffice|web|client|mobile)\/(?:src|app)\/(?:pages|components|layouts|\(tabs\)|screens|views|areas|styles)\b/i;
+const DELEGATE_UI_INTENT_RE = /\b(redesign|responsive\s+(?:ui|ux|layout|page|pages|view|views|screen|screens|grid|detail|history|dashboard|design|fix|fixes)|ui\/ux|ui\s+(?:redesign|polish|overhaul|layout|component|components|page|pages|screen|screens|views?)|(?:page|component)\s+(?:layout|redesign|styling|ui|ux)|(?:frontend|backoffice|storefront|admin|console|panel|dashboard)\s+(?:page|pages|view|views|ui|ux|layout|redesign|component|components|console\s+ui)|css\s+(?:layout|styling|grid|flex)|landing\s+page|design\s+system|visual\s+(?:redesign|polish|overhaul)|mobile\s+layout|tailwind|material[\s-]ui|\bmui\b)\b/i;
 const DELEGATE_AUTHOR_VERB_RE = /\b(create|build|edit|modify|update|fix|redesign|design|refactor|rewrite|implement|make|style|polish|wire|add|replace|overhaul|extract|convert|improve)\b/i;
 const DELEGATE_READONLY_VERB_RE = /\b(audit|inspect|research|read[- ]only|analyze|investigate|check|review|explain|find|search|summarize|list)\b/i;
+
+// Lock #9: Enterprise UI/UX Mechanical Governance (policy, model routing, flagship-first, receipts)
+const UI_POLICY_PATH = path.join(os.homedir(), '.config', 'ui-gate', 'policy.json');
+const DEFAULT_UI_POLICY = {
+  preferredUiProvider: 'claudeAgent_2',
+  preferredUiModel: 'claude-opus-5-6',
+  weakUiModels: [
+    'flash', 'flash_lite', 'helium', 'haiku', 'mini', 'nano',
+    'gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-high',
+    'gemini-carbon-low', 'gemini-carbon-medium', 'gemini-hydrogen-low',
+  ],
+  flagshipScreenLimit: 2,
+  requireHighResUiRead: true,
+};
+const MAJOR_UI_MULTI_SCREEN_RE = /\b(full\s+(?:\d+[- ]section\s+)?(?:backoffice|admin|dashboard|storefront|ui|panel|console|frontend)|all\s+\d+\s+(?:views|pages|screens|sections)|multi[- ](?:page|section|screen|view)|rebuild\s+(?:the\s+)?(?:ui|frontend|backoffice|admin|storefront)|entire\s+(?:ui|frontend|backoffice|admin|storefront)|design\s+system\s+(?:rewrite|rebuild|overhaul))\b/i;
+const UI_SCREEN_FILE_RE = /(?:^|\/)(?:components|views|pages|screens|areas)\/[^/]*(?:View|Page|Screen)\.(?:tsx|jsx|vue|svelte)$|(?:^|\/)(?:pages|app\/[^/]+)\/page\.(?:tsx|jsx)$/i;
+const APP_UI_COMPONENT_RE = /(?:^|\/)(?:apps|frontend|web|admin|storefront|src\/(?:components|pages|views|screens|areas))\/.*\.(?:tsx|jsx|vue|svelte|css|scss)$/i;
+const DESIGN_REF_PATH_RE = /(?:^|\/)(?:DESIGN_STANDARD\.md|PRODUCT\.md|DESIGN\.md|craft-floor\.md|operate\.md)$/i;
+
+export function loadUiPolicy(policyPath = UI_POLICY_PATH) {
+  try {
+    if (policyPath && fs.existsSync(policyPath)) {
+      const parsed = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+      return { ...DEFAULT_UI_POLICY, ...parsed };
+    }
+  } catch {
+    // fall back to safe defaults
+  }
+  return { ...DEFAULT_UI_POLICY };
+}
+
+export function extractDelegationModel(toolName, dArgs) {
+  const targetModel = String(dArgs?.target?.model || dArgs?.Model || dArgs?.model || '').trim();
+  const targetProvider = String(dArgs?.target?.providerInstanceId || dArgs?.target?.driverKind || '').trim();
+  const isNativeSubagent = /^invoke_subagent$/i.test(String(toolName || ''));
+  return { targetModel, targetProvider, isNativeSubagent };
+}
+
+export function readVisualReceipt(receiptPath) {
+  if (!receiptPath || !fs.existsSync(receiptPath)) return null;
+  try {
+    const data = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+    if (!data || typeof data !== 'object' || data.version < 3) return null;
+    if (typeof data.receiptHash !== 'string' || data.receiptHash.length !== 64) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 export function estimateEditChars(args) {
   if (!args || typeof args !== 'object') return 0;
@@ -268,7 +329,23 @@ export function classifyDelegation(toolName, args) {
     return {
       decision: 'deny',
       kind: 'UI_DELEGATE_MISSING_SKILLS',
-      reason: '[PROD-GATE DENY:UI_DELEGATE_MISSING_SKILLS] UI/frontend delegation brief is missing mandatory UI/UX design skills. Child agents start fresh and do NOT inherit skills. Include mandatory reads of DESIGN_STANDARD.md (or PRODUCT.md), product-design-ui-ux, and impeccable (plus taste-copywriting, web-design-guidelines, and taste-skill for marketing) in the brief before delegating.',
+      reason: '[PROD-GATE DENY:UI_DELEGATE_MISSING_SKILLS] UI/frontend delegation brief is missing mandatory UI/UX design skills. Child agents start fresh and do NOT inherit skills. Include mandatory reads of DESIGN_STANDARD.md (or PRODUCT.md), product-design-ui-ux, impeccable (including craft-floor.md and surface-mode reference), and visual-check.mjs v3 high-res verification in the brief before delegating.',
+    };
+  }
+
+  // Lock #9B: Block silently downgrading UI builds/redesigns to weak/fast models or non-Opus multi-screen builds
+  const policy = loadUiPolicy();
+  const { targetModel, targetProvider, isNativeSubagent } = extractDelegationModel(toolName, dArgs);
+  const modelLower = targetModel.toLowerCase();
+  const isExplicitWeakModel = Boolean(modelLower) && (policy.weakUiModels || []).some(w => modelLower === w.toLowerCase() || modelLower.includes(w.toLowerCase()));
+  const isMajorMultiScreen = MAJOR_UI_MULTI_SCREEN_RE.test(scanText);
+  const isSeniorClaude = /opus|claude/i.test(targetModel) || /claude/i.test(targetProvider);
+
+  if (isExplicitWeakModel || (isMajorMultiScreen && isNativeSubagent && !isSeniorClaude)) {
+    return {
+      decision: 'force_ask',
+      kind: 'UI_DELEGATE_WEAK_MODEL',
+      reason: `[PROD-GATE APPROVAL REQUIRED:UI_DELEGATE_WEAK_MODEL] UI authoring task is routed to "${targetModel || (isNativeSubagent ? 'native invoke_subagent' : 'unspecified')}" instead of senior UI model (${policy.preferredUiProvider} / ${policy.preferredUiModel}, effort: high). Route major UI builds/redesigns via delegate_task to ${policy.preferredUiProvider}, or explicitly approve this fallback model.`,
     };
   }
 
@@ -2616,6 +2693,7 @@ export function classifySkillPrereq(filePath, state = null) {
   const norm = String(filePath).replace(/\\/g, '/');
   if (GATE_SELF_PATHS_RE.test(norm)) return null;
   const readSet = new Set(Array.isArray(state.readSkills) ? state.readSkills : []);
+  const refSet = new Set(Array.isArray(state.readDesignRefs) ? state.readDesignRefs : []);
   for (const rule of DOMAIN_SKILL_RULES) {
     if (!rule.pathRe.test(norm)) continue;
     if (rule.excludeRe && rule.excludeRe.test(norm)) continue;
@@ -2625,6 +2703,17 @@ export function classifySkillPrereq(filePath, state = null) {
         decision: 'deny',
         kind: 'SKILL_PREREQ_MISSING',
         reason: `[PROD-GATE DENY:SKILL_PREREQ_MISSING] Attempted to write/edit ${path.basename(norm)} without reading its required skill first. ${rule.hint}`,
+      };
+    }
+  }
+  // Lock #9A: Real web app UI components/styles also require reading DESIGN_STANDARD.md / PRODUCT.md / DESIGN.md or impeccable craft-floor.md
+  if (APP_UI_COMPONENT_RE.test(norm) && !NON_ENTRYPOINT_EXCLUSION_RE.test(norm) && !MOBILE_RN_PATH_RE.test(norm)) {
+    const hasDesignRef = refSet.has('design_standard.md') || refSet.has('product.md') || refSet.has('design.md') || refSet.has('craft-floor.md');
+    if (!hasDesignRef) {
+      return {
+        decision: 'deny',
+        kind: 'SKILL_PREREQ_MISSING',
+        reason: `[PROD-GATE DENY:SKILL_PREREQ_MISSING] Attempted to edit app UI file (${path.basename(norm)}) without reading DESIGN_STANDARD.md / repo PRODUCT.md+DESIGN.md or impeccable/reference/craft-floor.md first (Lock #9A).`,
       };
     }
   }
@@ -2661,6 +2750,21 @@ export function classifyFileEdit(filePath, opts = {}) {
   if (opts.state) {
     const skillDeny = classifySkillPrereq(norm, opts.state);
     if (skillDeny) return skillDeny;
+
+    // Lock #9C: 1-Flagship-Screen-First Gate — block creating screen #3+ before visual verification of flagship screen!
+    if (opts.isNewFile && UI_SCREEN_FILE_RE.test(norm) && !NON_ENTRYPOINT_EXCLUSION_RE.test(norm)) {
+      const policy = loadUiPolicy();
+      const limit = Number(policy.flagshipScreenLimit || 2);
+      const created = Array.isArray(opts.state.newUiScreenFiles) ? opts.state.newUiScreenFiles : [];
+      const hasFlagshipProof = Boolean(opts.state.visualReceiptTs > 0 && opts.state.visualReceiptStatus === 'pass');
+      if (created.length >= limit && !hasFlagshipProof) {
+        return {
+          decision: 'force_ask',
+          kind: 'UI_FLAGSHIP_GATE_UNAPPROVED',
+          reason: `[PROD-GATE FLAGSHIP-FIRST LOCK #9C] Creating UI screen #${created.length + 1} (${path.basename(norm)}) before proving your first flagship screen(s) (${created.slice(0, 3).join(', ')})! Run visual-check.mjs v3 (1440px + 390px, Light + Dark + RTL) and inspect high-res PNGs via read_file before scaling to all screens, or get explicit user approval.`,
+        };
+      }
+    }
   }
   if (
     opts.isNewFile &&
@@ -2814,18 +2918,48 @@ export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = 
     }
   }
 
-  // 6. Real rendered screenshot check after substantial web UI edits or UI delegations
-  if (state.uiVisualEditedTs > 0 && state.mediaInspectedTs <= state.uiVisualEditedTs) {
-    const claimsDone =
+  // 6. Real rendered screenshot + Lock #9D/E visual-receipt & high-res inspection check after substantial web UI edits or UI delegations
+  if (state.uiVisualEditedTs > 0) {
+    const claimsUiDone =
       lastText &&
-      /\b(done|fixed|working|ready|live|shipped|complete|completed|verified|redesigned|responsive)\b/i.test(lastText) &&
+      /\b(done|fixed|working|ready|live|shipped|complete|completed|verified|redesigned|responsive|0\s+defects|zero\s+defects|polished)\b/i.test(lastText) &&
       !/\bNOT\s+(YET\s+)?VERIFIED\b|\bUNVERIFIED\b/i.test(lastText) &&
-      !isWaitingForSubagents;
-    if (claimsDone) {
+      !isWaitingForSubagents &&
+      !hasHonestPartialHeader;
+
+    if (claimsUiDone && state.mediaInspectedTs <= state.uiVisualEditedTs) {
       const files = (state.uiVisualEditedFiles || []).slice(0, 5).join(', ') || 'web UI';
       reasons.push(
         `UNINSPECTED UI OUTPUT: Substantial web UI changes (${files}) were made and claimed done/fixed/responsive without opening a real rendered screenshot (.png/.jpg/.webp) via read_file AFTER the change.`
       );
+    }
+
+    // Lock #9D-1: Block low-res PNG rubber-stamping on UI screenshots
+    if (claimsUiDone && state.mediaInspectedLowRes === true) {
+      reasons.push(
+        `LOW_RES_UI_INSPECTION: UI screenshots were opened with MediaResolution="low", which hides 0px content padding, contrast, and typography defects. Re-inspect the rendered screenshots via read_file with MediaResolution="high" (or default) before declaring done.`
+      );
+    }
+
+    // Lock #9D-2: Require a fresh passing visual-check.mjs v3 receipt on multi-screen/heavy UI builds or failed receipt
+    const hasFailedReceipt = state.visualReceiptStatus === 'fail' && (state.visualReceiptTs || 0) >= state.uiVisualEditedTs;
+    const needsReceipt =
+      hasFailedReceipt ||
+      (Array.isArray(state.newUiScreenFiles) && state.newUiScreenFiles.length >= 1) ||
+      (Number(state.uiEditedChars || 0) >= 2500) ||
+      Boolean(opts.requireVisualReceipt);
+
+    if (claimsUiDone && needsReceipt) {
+      const freshPassingReceipt = (state.visualReceiptTs || 0) > state.uiVisualEditedTs && state.visualReceiptStatus === 'pass';
+      if (!freshPassingReceipt) {
+        reasons.push(
+          `UNVERIFIED_UI_VISUAL_RECEIPT: Substantial/multi-screen web UI changes require a fresh passing visual-check.mjs v3 receipt (visual-receipt.json with status="pass", defects=0, authenticated=true for admin/terminal) AFTER your last UI edit. Do not rely on custom overflow-only scripts.`
+        );
+      } else if ((state.visualReceiptMode === 'admin' || state.visualReceiptMode === 'terminal') && !state.visualReceiptAuthenticated) {
+        reasons.push(
+          `UNAUTHENTICATED_UI_RECEIPT: visual-check.mjs v3 receipt recorded authenticated=false for mode=${state.visualReceiptMode} (login-wall only). Authenticate with --auth-script or --cookie and verify logged-in routes before declaring done.`
+        );
+      }
     }
   }
 
@@ -3472,6 +3606,159 @@ function runSelfTest() {
     fs.rmSync(tmpL8, { recursive: true, force: true });
   }
 
+  // Lock #9: Enterprise UI/UX Mechanical Governance (9A craft prereq, 9B model routing, 9C flagship-first, 9D receipt & high-res)
+  const tmpL9 = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-lock9-'));
+  try {
+    // 9A: App UI edit requires DESIGN_STANDARD/PRODUCT.md/craft-floor.md in addition to skill read
+    const skillOnlyState = { ...defaultState(), readSkills: ['product-design-ui-ux'], readDesignRefs: [] };
+    const skillAndRefState = { ...defaultState(), readSkills: ['product-design-ui-ux'], readDesignRefs: ['craft-floor.md'] };
+    if (classifyFileEdit('apps/backoffice/src/components/OverviewView.tsx', { state: skillOnlyState }).kind !== 'SKILL_PREREQ_MISSING') {
+      console.error('FAIL Lock #9A: app UI edit without craft-floor/DESIGN_STANDARD/PRODUCT.md must be denied');
+      failed++;
+    }
+    if (classifyFileEdit('apps/backoffice/src/components/OverviewView.tsx', { state: skillAndRefState }).decision !== 'allow') {
+      console.error('FAIL Lock #9A: app UI edit with skill + craft-floor.md must be allowed');
+      failed++;
+    }
+
+    // 9B: Weak model or non-Opus multi-screen UI delegation triggers UI_DELEGATE_WEAK_MODEL force_ask
+    const weakModelRes = classifyDelegation('invoke_subagent', {
+      Role: 'Backoffice UI Builder',
+      Model: 'Gemini Helium (High)',
+      Prompt: 'Edit apps/backoffice/src/components/OverviewView.tsx following DESIGN_STANDARD.md, product-design-ui-ux, and impeccable.',
+    });
+    if (!weakModelRes || weakModelRes.decision !== 'force_ask' || weakModelRes.kind !== 'UI_DELEGATE_WEAK_MODEL') {
+      console.error(`FAIL Lock #9B: weak Helium UI delegation must trigger force_ask UI_DELEGATE_WEAK_MODEL, got=${JSON.stringify(weakModelRes)}`);
+      failed++;
+    }
+    const multiScreenNative = classifyDelegation('invoke_subagent', {
+      Role: 'Full Backoffice UI Architect',
+      TypeName: 'self',
+      Prompt: 'Build the full 10-section backoffice console UI in apps/backoffice/src/components/ following DESIGN_STANDARD.md, product-design-ui-ux, and impeccable.',
+    });
+    if (!multiScreenNative || multiScreenNative.decision !== 'force_ask' || multiScreenNative.kind !== 'UI_DELEGATE_WEAK_MODEL') {
+      console.error(`FAIL Lock #9B: multi-screen native invoke_subagent must trigger UI_DELEGATE_WEAK_MODEL, got=${JSON.stringify(multiScreenNative)}`);
+      failed++;
+    }
+    const opusDelegate = classifyDelegation('mcp_t3-code_delegate_task', {
+      title: 'Full 10-section Backoffice UI',
+      target: { providerInstanceId: 'claudeAgent_2', model: 'claude-opus-5-6' },
+      task: 'Build the full 10-section backoffice UI in apps/backoffice/src/components/ following DESIGN_STANDARD.md, product-design-ui-ux, and impeccable.',
+    });
+    if (!opusDelegate || opusDelegate.decision !== 'allow' || opusDelegate.kind !== 'DELEGATE_UI_OK') {
+      console.error(`FAIL Lock #9B: claudeAgent_2 Opus multi-screen UI delegation must be allowed, got=${JSON.stringify(opusDelegate)}`);
+      failed++;
+    }
+
+    // 9C: 1-Flagship-Screen-First Gate blocks creating screen #3 before passing visual receipt
+    const twoScreensState = { ...skillAndRefState, newUiScreenFiles: ['OverviewView.tsx', 'ServersView.tsx'], visualReceiptTs: 0 };
+    const flagshipProvedState = { ...twoScreensState, visualReceiptTs: 5000, visualReceiptStatus: 'pass' };
+    if (classifyFileEdit('apps/backoffice/src/components/ModulesView.tsx', { isNewFile: true, state: twoScreensState }).kind !== 'UI_FLAGSHIP_GATE_UNAPPROVED') {
+      console.error('FAIL Lock #9C: creating screen #3 without flagship visual receipt must trigger UI_FLAGSHIP_GATE_UNAPPROVED');
+      failed++;
+    }
+    if (classifyFileEdit('apps/backoffice/src/components/ModulesView.tsx', { isNewFile: true, state: flagshipProvedState }).decision !== 'allow') {
+      console.error('FAIL Lock #9C: creating screen #3 after passing flagship visual receipt must be allowed');
+      failed++;
+    }
+
+    // 9D: Low-res screenshot read + missing/unauthenticated/failed visual receipt blocks Stop
+    const lowResState = { ...defaultState(), uiVisualEditedTs: 1000, mediaInspectedTs: 2000, mediaInspectedLowRes: true };
+    if (!evaluateStop(lowResState, '', 'UI is fixed and verified with 0 defects!').some(r => r.includes('LOW_RES_UI_INSPECTION'))) {
+      console.error('FAIL Lock #9D: low-res UI screenshot inspection must block Stop');
+      failed++;
+    }
+    const noReceiptMultiScreen = { ...defaultState(), uiVisualEditedTs: 1000, mediaInspectedTs: 2000, newUiScreenFiles: ['OverviewView.tsx'], visualReceiptTs: 0 };
+    if (!evaluateStop(noReceiptMultiScreen, '', 'All 10 views done and polished!').some(r => r.includes('UNVERIFIED_UI_VISUAL_RECEIPT'))) {
+      console.error('FAIL Lock #9D: multi-screen UI without visual-check v3 receipt must block Stop');
+      failed++;
+    }
+    const unauthReceipt = { ...noReceiptMultiScreen, visualReceiptTs: 2500, visualReceiptStatus: 'pass', visualReceiptMode: 'admin', visualReceiptAuthenticated: false };
+    if (!evaluateStop(unauthReceipt, '', 'Admin panel verified!').some(r => r.includes('UNAUTHENTICATED_UI_RECEIPT'))) {
+      console.error('FAIL Lock #9D: unauthenticated admin visual receipt must block Stop');
+      failed++;
+    }
+    const failedReceipt = { ...noReceiptMultiScreen, visualReceiptTs: 2500, visualReceiptStatus: 'fail', visualReceiptMode: 'admin', visualReceiptAuthenticated: true };
+    if (!evaluateStop(failedReceipt, '', 'Admin panel verified!').some(r => r.includes('UNVERIFIED_UI_VISUAL_RECEIPT'))) {
+      console.error('FAIL Lock #9D: failed visual receipt must block Stop');
+      failed++;
+    }
+    const goodReceiptState = { ...noReceiptMultiScreen, visualReceiptTs: 2500, visualReceiptStatus: 'pass', visualReceiptMode: 'admin', visualReceiptAuthenticated: true };
+    if (evaluateStop(goodReceiptState, '', 'Admin panel verified with visual-check v3!').length !== 0) {
+      console.error('FAIL Lock #9D: fresh authenticated passing visual receipt + high-res read must allow Stop');
+      failed++;
+    }
+    // Receipt parser sanity test + negative cases + additional Lock #9 edge assertions
+    const recFile = path.join(tmpL9, 'visual-receipt.json');
+    fs.writeFileSync(recFile, JSON.stringify({ version: 3, status: 'pass', mode: 'admin', authenticated: true, receiptHash: 'a'.repeat(64) }));
+    const readRec = readVisualReceipt(recFile);
+    if (!readRec || readRec.status !== 'pass' || !readRec.authenticated) {
+      console.error('FAIL Lock #9D: readVisualReceipt failed on valid v3 receipt');
+      failed++;
+    }
+    const badRecFile = path.join(tmpL9, 'bad-receipt.json');
+    fs.writeFileSync(badRecFile, JSON.stringify({ version: 2, status: 'pass', receiptHash: 'short' }));
+    if (readVisualReceipt(badRecFile) !== null) {
+      console.error('FAIL Lock #9D: readVisualReceipt must reject v2/short-hash receipt');
+      failed++;
+    }
+    if (readVisualReceipt(path.join(tmpL9, 'missing.json')) !== null) {
+      console.error('FAIL Lock #9D: readVisualReceipt must return null for missing file');
+      failed++;
+    }
+    for (const weakM of ['flash', 'flash_lite', 'claude-haiku-4', 'gpt-4o-mini']) {
+      const wr = classifyDelegation('invoke_subagent', {
+        Role: 'Frontend Dev',
+        Model: weakM,
+        Prompt: 'Edit apps/storefront/src/components/Cart.tsx following DESIGN_STANDARD.md, product-design-ui-ux, and impeccable.',
+      });
+      if (!wr || wr.kind !== 'UI_DELEGATE_WEAK_MODEL') {
+        console.error(`FAIL Lock #9B: model ${weakM} must trigger UI_DELEGATE_WEAK_MODEL, got=${JSON.stringify(wr)}`);
+        failed++;
+      }
+    }
+    if (classifyFileEdit('apps/backoffice/src/styles/tokens.css', { state: skillOnlyState }).kind !== 'SKILL_PREREQ_MISSING') {
+      console.error('FAIL Lock #9A: app CSS edit without craft-floor/DESIGN_STANDARD/PRODUCT.md must be denied');
+      failed++;
+    }
+    if (classifyFileEdit('apps/storefront/app/orders/page.tsx', { isNewFile: true, state: twoScreensState }).kind !== 'UI_FLAGSHIP_GATE_UNAPPROVED') {
+      console.error('FAIL Lock #9C: Next.js app/orders/page.tsx screen #3 must trigger UI_FLAGSHIP_GATE_UNAPPROVED');
+      failed++;
+    }
+    if (classifyFileEdit('apps/backoffice/src/components/OverviewView.test.tsx', { isNewFile: true, state: twoScreensState }).decision !== 'allow') {
+      console.error('FAIL Lock #9C: test file must NOT trigger flagship gate');
+      failed++;
+    }
+    const highResOkState = { ...defaultState(), uiVisualEditedTs: 1000, mediaInspectedTs: 2000, mediaInspectedLowRes: false };
+    if (evaluateStop(highResOkState, '', 'UI is fixed and verified!').length !== 0) {
+      console.error('FAIL Lock #9D: high-res screenshot read on single edit must allow Stop');
+      failed++;
+    }
+    if (!evaluateStop(highResOkState, '', 'UI is fixed and verified!', { requireVisualReceipt: true }).some(r => r.includes('UNVERIFIED_UI_VISUAL_RECEIPT'))) {
+      console.error('FAIL Lock #9D: explicit requireVisualReceipt must block without receipt');
+      failed++;
+    }
+    const pol = loadUiPolicy(path.join(tmpL9, 'no-policy.json'));
+    if (pol.preferredUiProvider !== 'claudeAgent_2' || pol.flagshipScreenLimit !== 2) {
+      console.error('FAIL Lock #9: loadUiPolicy defaults mismatch');
+      failed++;
+    }
+    const customPolFile = path.join(tmpL9, 'policy.json');
+    fs.writeFileSync(customPolFile, JSON.stringify({ flagshipScreenLimit: 1 }));
+    if (loadUiPolicy(customPolFile).flagshipScreenLimit !== 1) {
+      console.error('FAIL Lock #9: loadUiPolicy custom override failed');
+      failed++;
+    }
+    const em = extractDelegationModel('mcp_t3-code_delegate_task', { target: { providerInstanceId: 'claudeAgent_2', model: 'claude-opus-5-6' } });
+    if (em.targetProvider !== 'claudeAgent_2' || em.targetModel !== 'claude-opus-5-6' || em.isNativeSubagent !== false) {
+      console.error('FAIL Lock #9B: extractDelegationModel failed');
+      failed++;
+    }
+    extraChecks += 27;
+  } finally {
+    fs.rmSync(tmpL9, { recursive: true, force: true });
+  }
+
   if (failed > 0) {
     console.error(`PROD-GATE SELF-TEST FAILED (${failed} failure(s))`);
     process.exit(1);
@@ -3641,7 +3928,14 @@ function handlePost(provider) {
     if (WEB_UI_SOURCE_RE.test(norm) && !NON_ENTRYPOINT_EXCLUSION_RE.test(norm) && !MOBILE_RN_PATH_RE.test(norm)) {
       const chars = estimateEditChars(args);
       st.uiEditedChars = (st.uiEditedChars || 0) + chars;
-      if ((IS_CREATE_TOOL_RE.test(toolName) && chars >= UI_NEW_FILE_MIN_CHARS) || st.uiEditedChars >= UI_SUBSTANTIAL_CHARS) {
+      if (IS_CREATE_TOOL_RE.test(toolName) && UI_SCREEN_FILE_RE.test(norm)) {
+        if (!Array.isArray(st.newUiScreenFiles)) st.newUiScreenFiles = [];
+        const b = path.basename(norm);
+        if (!st.newUiScreenFiles.includes(b) && st.newUiScreenFiles.length < 30) {
+          st.newUiScreenFiles.push(b);
+        }
+      }
+      if ((IS_CREATE_TOOL_RE.test(toolName) && chars >= UI_NEW_FILE_MIN_CHARS) || st.uiEditedChars >= UI_SUBSTANTIAL_CHARS || /\.(css|scss)$/i.test(norm)) {
         st.uiVisualEditedTs = Date.now();
         if (!Array.isArray(st.uiVisualEditedFiles)) st.uiVisualEditedFiles = [];
         const b = path.basename(norm);
@@ -3686,10 +3980,23 @@ function handlePost(provider) {
         readChanged = true;
       }
     }
+    if (DESIGN_REF_PATH_RE.test(normRead)) {
+      if (!Array.isArray(st.readDesignRefs)) st.readDesignRefs = [];
+      const refName = path.basename(normRead).toLowerCase();
+      if (!st.readDesignRefs.includes(refName)) {
+        st.readDesignRefs.push(refName);
+        readChanged = true;
+      }
+    }
     if (REAL_MEDIA_FILE_RE.test(fp)) {
-      st.mediaInspectedTs = Date.now();
-      st.mediaInspectedFile = path.basename(fp);
-      st.uiEditedChars = 0;
+      const resMode = String(args?.ImageOptions?.MediaResolution || args?.mediaResolution || '').toLowerCase();
+      if (resMode === 'low') {
+        st.mediaInspectedLowRes = true;
+      } else {
+        st.mediaInspectedLowRes = false;
+        st.mediaInspectedTs = Date.now();
+        st.mediaInspectedFile = path.basename(fp);
+      }
       readChanged = true;
     }
     if (readChanged) saveState(sid, st);
@@ -3715,6 +4022,33 @@ function handlePost(provider) {
     st.lastFailedCmd = `${cmd.replace(/\s+/g, ' ').slice(0, 100)} (${err.slice(0, 60)})`;
   } else if (isMeaningfulVerificationCmd(cmd)) {
     st.lastExecPassTs = Date.now();
+  }
+
+  // Track Lock #9 visual-check.mjs v3 receipt and ui-gate/ui-audit passes
+  if (/\bvisual-check\.mjs\b/.test(cmd)) {
+    const cwd = payload?.cwd || process.cwd();
+    const recArg = cmd.match(/--receipt\s+['"]?([^\s'"]+)/);
+    const outArg = cmd.match(/--out-dir\s+['"]?([^\s'"]+)/);
+    const recCand = recArg
+      ? path.resolve(cwd, recArg[1])
+      : (outArg ? path.resolve(cwd, outArg[1], 'visual-receipt.json') : '');
+    const parsedRec = recCand ? readVisualReceipt(recCand) : null;
+    if (parsedRec) {
+      st.visualReceiptTs = Date.now();
+      st.visualReceiptPath = recCand;
+      st.visualReceiptStatus = failed ? 'fail' : parsedRec.status;
+      st.visualReceiptMode = String(parsedRec.mode || '');
+      st.visualReceiptAuthenticated = Boolean(parsedRec.authenticated);
+      st.visualReceiptRoutes = Array.isArray(parsedRec.routesChecked) ? parsedRec.routesChecked.length : 0;
+      st.visualReceiptRtl = Boolean(parsedRec.rtlChecked);
+      st.visualReceiptDark = Boolean(parsedRec.darkChecked);
+    } else if (failed) {
+      st.visualReceiptTs = Date.now();
+      st.visualReceiptStatus = 'fail';
+    }
+  }
+  if (!failed && /\b(ui-gate\.mjs\b[^;\n]*--(check-dir|audit-project|file)|ui-audit\b)/.test(cmd)) {
+    st.uiGateCheckedTs = Date.now();
   }
 
   // Track if a Vite/frontend/admin build happened in cwd
@@ -3791,10 +4125,22 @@ function handleStop(provider) {
       aiMediaEditedFiles: st.aiMediaEditedFiles,
       mediaInspectedTs: st.mediaInspectedTs,
       mediaInspectedFile: st.mediaInspectedFile,
+      mediaInspectedLowRes: st.mediaInspectedLowRes || false,
       uiVisualEditedTs: st.uiVisualEditedTs,
       uiVisualEditedFiles: st.uiVisualEditedFiles,
       uiEditedChars: st.uiEditedChars,
+      newUiScreenFiles: st.newUiScreenFiles || [],
       readSkills: st.readSkills || [],
+      readDesignRefs: st.readDesignRefs || [],
+      visualReceiptTs: st.visualReceiptTs || 0,
+      visualReceiptPath: st.visualReceiptPath || '',
+      visualReceiptStatus: st.visualReceiptStatus || '',
+      visualReceiptMode: st.visualReceiptMode || '',
+      visualReceiptAuthenticated: Boolean(st.visualReceiptAuthenticated),
+      visualReceiptRoutes: st.visualReceiptRoutes || 0,
+      visualReceiptRtl: Boolean(st.visualReceiptRtl),
+      visualReceiptDark: Boolean(st.visualReceiptDark),
+      uiGateCheckedTs: st.uiGateCheckedTs || 0,
       lastExecPassTs: st.lastExecPassTs || 0,
       contractMinTotal: st.contractMinTotal || {},
       contractTouchedTs: st.contractTouchedTs || 0,

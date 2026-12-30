@@ -62,7 +62,7 @@ if ($LASTEXITCODE -eq 0 -and $ggOut -match "0 failed") {
   Fail-Check "2. graphify-gate self-test" $ggOut
 }
 
-# 3. ui-gate v3 + visual-check v2 + ui-init self-tests & smoke test
+# 3. ui-gate v4 + visual-check v3 + impeccable-bridge + ui-init self-tests & smoke test
 $tmpUi = Join-Path ([System.IO.Path]::GetTempPath()) ("verify-ui-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $tmpUi | Out-Null
 try {
@@ -78,13 +78,16 @@ try {
   $rcUiSelf = $LASTEXITCODE
   & $NodeBin (Join-Path $TargetHome ".config\ui-gate\visual-check.mjs") --self-test >$null 2>&1
   $rcVcSelf = $LASTEXITCODE
+  & $NodeBin (Join-Path $TargetHome ".config\ui-gate\impeccable-bridge.mjs") --self-test >$null 2>&1
+  $rcIbSelf = $LASTEXITCODE
   & $NodeBin (Join-Path $TargetHome ".config\ui-gate\ui-init.mjs") --self-test >$null 2>&1
   $rcInitSelf = $LASTEXITCODE
   $hasAudit = Test-Path (Join-Path $TargetHome ".config\ui-gate\ui-audit.mjs")
-  if ($rcClean -eq 0 -and $rcSlop -ne 0 -and $rcUiSelf -eq 0 -and $rcVcSelf -eq 0 -and $rcInitSelf -eq 0 -and $hasAudit) {
-    Pass-Check "3. ui-gate v3, visual-check v2, ui-init & ui-audit OK"
+  $hasPolicy = Test-Path (Join-Path $TargetHome ".config\ui-gate\policy.json")
+  if ($rcClean -eq 0 -and $rcSlop -ne 0 -and $rcUiSelf -eq 0 -and $rcVcSelf -eq 0 -and $rcIbSelf -eq 0 -and $rcInitSelf -eq 0 -and $hasAudit -and $hasPolicy) {
+    Pass-Check "3. ui-gate v4, visual-check v3, impeccable-bridge, ui-init & ui-audit OK"
   } else {
-    Fail-Check "3. ui-gate v3 suite" "clean=$rcClean slop=$rcSlop uiSelf=$rcUiSelf vcSelf=$rcVcSelf initSelf=$rcInitSelf audit=$hasAudit"
+    Fail-Check "3. ui-gate v4 suite" "clean=$rcClean slop=$rcSlop uiSelf=$rcUiSelf vcSelf=$rcVcSelf ibSelf=$rcIbSelf initSelf=$rcInitSelf audit=$hasAudit policy=$hasPolicy"
   }
 } finally {
   Remove-Item -Path $tmpUi -Recurse -Force -ErrorAction SilentlyContinue

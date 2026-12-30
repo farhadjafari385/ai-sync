@@ -18,6 +18,7 @@ CANON_SKILLS_DIR="$HOME/.gemini/config/skills"
 
 CORE_SKILLS=(
   graphify
+  impeccable
   product-design-ui-ux
   prove-core-first
   strict-engineering-rules

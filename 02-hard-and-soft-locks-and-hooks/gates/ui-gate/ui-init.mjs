@@ -114,11 +114,17 @@ function renderProductMd(name, mode, rtl) {
 - **Name:** ${name}
 - **Surface Mode:** \`${mode}\` (${p.label} · Impeccable Mode: \`${p.impeccableMode}\`)
 - **Primary Locales:** ${rtl ? '`fa-IR` (RTL, primary) + `en-US` (LTR)' : '`en-US` (LTR)'}
-- **Governance:** Follows \`~/.config/ui-gate/DESIGN_STANDARD.md\` (v3.0) precedence:
+- **Governance:** Follows \`~/.config/ui-gate/DESIGN_STANDARD.md\` (v4.0) precedence:
   1. \`PRODUCT.md\` + \`DESIGN.md\`
   2. \`impeccable\`
-  3. \`product-design-ui-ux\` (v3, surface-aware)
+  3. \`product-design-ui-ux\` (v4, surface-aware)
   4. \`taste-copywriting\` + \`web-design-guidelines\`
+
+## Audience & Usage Context
+- Primary users: domain operators and end-users completing real daily workflows in light/dark ambient lighting across desktop (\`1440px\`) and mobile (\`390px\`).
+
+## Brand & Visual Direction
+- Surface archetype: \`${mode}\` (\`${p.impeccableMode}\`) with calm, intentional contrast, zero decorative clutter, and clear primary vs secondary action hierarchy.
 
 ## Core User Workflows
 ${p.workflows.map((w, i) => `${i + 1}. ${w}`).join('\n')}
@@ -229,20 +235,47 @@ function renderTokensCss(mode, rtl) {
   --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--fg-primary);
+    font-family: var(--font-sans);
+  }
 
-${rtl ? `:root:lang(fa),
-:root:lang(ar),
-:lang(fa),
-:lang(ar) {
-  font-family: "Vazirmatn", system-ui, sans-serif;
-  line-height: 1.75;
-  letter-spacing: 0;
-}
-` : ''}`;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+${rtl ? `
+  :root:lang(fa),
+  :root:lang(ar),
+  :lang(fa),
+  :lang(ar) {
+    font-family: "Vazirmatn", system-ui, sans-serif;
+    line-height: 1.75;
+    letter-spacing: 0;
+  }
+` : ''}}
+
+@layer components {
+  .panel-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .overlay-surface {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .safe-area-main {
+    padding-top: calc(1.25rem + env(safe-area-inset-top));
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    padding-inline-start: calc(1rem + env(safe-area-inset-left));
+    padding-inline-end: calc(1rem + env(safe-area-inset-right));
+  }
+}`;
 }
 
 function renderVisualReviewScript(mode) {

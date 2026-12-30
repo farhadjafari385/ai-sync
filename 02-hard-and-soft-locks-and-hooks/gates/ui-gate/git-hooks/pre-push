@@ -158,6 +158,17 @@ fi
 
 RAN_ANY=0
 run_checks() {
+  # 0. Universal UI-AUDIT v4 check if frontend web apps exist and UI files are present
+  if [ -f "$HOME/.config/ui-gate/ui-audit.mjs" ] && command -v node >/dev/null 2>&1; then
+    local ui_changed
+    ui_changed="$(git -C "$REPO_ROOT" diff --name-only HEAD~1..HEAD 2>/dev/null | grep -E '\.(tsx|jsx|vue|svelte|astro|css|scss|html)$' || true)"
+    if [ -n "$ui_changed" ]; then
+      RAN_ANY=1
+      echo "pre-push: [ui-gate v4] running ui-audit on changed frontend app(s)..."
+      node "$HOME/.config/ui-gate/ui-audit.mjs" "$REPO_ROOT" || return $?
+    fi
+  fi
+
   # 1. Prefer discovered repo-local hook
   if [ -n "$HOOK_TO_RUN" ]; then
     RAN_ANY=1

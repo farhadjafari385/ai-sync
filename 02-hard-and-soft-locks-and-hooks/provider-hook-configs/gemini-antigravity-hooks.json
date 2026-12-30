@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' ] || '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' hook",
+            "command": "node __HOME__/.config/ui-gate/impeccable-bridge.mjs --stdin-antigravity-post",
             "timeout": 5
           }
         ]
@@ -15,7 +15,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "[ ! -f '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' ] || '__HOME__/.gemini/config/skills/impeccable/scripts/impeccable' hook",
+        "command": "node __HOME__/.config/ui-gate/impeccable-bridge.mjs --stdin-antigravity-stop",
         "timeout": 30
       }
     ]

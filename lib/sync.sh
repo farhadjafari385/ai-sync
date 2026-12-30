@@ -202,8 +202,12 @@ run_sync() {
   sync_install_file "$GATES/ui-gate/DESIGN_STANDARD.md" "$TARGET_HOME/.config/ui-gate/DESIGN_STANDARD.md"
   sync_install_file "$GATES/ui-gate/ui-gate.mjs" "$TARGET_HOME/.config/ui-gate/ui-gate.mjs" 755
   sync_install_file "$GATES/ui-gate/visual-check.mjs" "$TARGET_HOME/.config/ui-gate/visual-check.mjs" 755
+  sync_install_file "$GATES/ui-gate/impeccable-bridge.mjs" "$TARGET_HOME/.config/ui-gate/impeccable-bridge.mjs" 755
   sync_install_file "$GATES/ui-gate/ui-audit.mjs" "$TARGET_HOME/.config/ui-gate/ui-audit.mjs" 755
   sync_install_file "$GATES/ui-gate/ui-init.mjs" "$TARGET_HOME/.config/ui-gate/ui-init.mjs" 755
+  if [ ! -f "$TARGET_HOME/.config/ui-gate/policy.json" ]; then
+    sync_install_file "$GATES/ui-gate/policy.json" "$TARGET_HOME/.config/ui-gate/policy.json" 644
+  fi
   sync_link "$TARGET_HOME/.config/ui-gate/ui-audit.mjs" "$TARGET_HOME/.local/bin/ui-audit"
   sync_link "$TARGET_HOME/.config/ui-gate/ui-init.mjs" "$TARGET_HOME/.local/bin/ui-init"
   local hk
@@ -220,6 +224,7 @@ run_sync() {
 
   sync_install_file "$GATES/graphify-sync-all" "$TARGET_HOME/.local/bin/graphify-sync-all" 755
   sync_install_file "$GATES/opencode-graphify-plugin.js" "$TARGET_HOME/.config/opencode/plugins/graphify.js"
+  sync_install_file "$GATES/opencode-ui-gate-plugin.js" "$TARGET_HOME/.config/opencode/plugins/ui-gate.js"
 
   if [ -n "$HOST_GIT_BIN" ]; then
     if [ "$DRY_RUN" -eq 1 ]; then

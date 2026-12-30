@@ -21,6 +21,7 @@ const CANON_SKILLS_DIR = path.join(HOME, '.gemini', 'config', 'skills');
 
 const CORE_SKILLS = [
   'graphify',
+  'impeccable',
   'product-design-ui-ux',
   'prove-core-first',
   'strict-engineering-rules',

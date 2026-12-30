@@ -63,8 +63,10 @@ jobs:
           node 02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-gate.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-gate.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/visual-check.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/impeccable-bridge.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-init.mjs --self-test
           node --check 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-audit.mjs
+          node --check 02-hard-and-soft-locks-and-hooks/gates/opencode-ui-gate-plugin.js
 
       - name: Repo hygiene, secret-leak & third-party license guard
         run: |
