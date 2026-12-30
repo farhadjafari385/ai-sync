@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sanitized AI/CLI environment & PATH overrides (no personal paths or local proxy endpoints).
-export AGY_CLI_AUTO_COMPACT_OVERRIDE=250K
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=300K
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) export PATH="$HOME/.local/bin:$PATH" ;;

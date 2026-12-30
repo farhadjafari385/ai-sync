@@ -6,7 +6,7 @@ Everything distilled from the global instructions, gate scripts, hook configs, a
 - **Strict Session Isolation:** Treat every chat/thread as 100% independent. Never call `t3_thread_list`, `t3_thread_search`, `t3_thread_read`, or `t3_thread_send` on other chats or read other transcripts unless the user explicitly provides a thread ID/link. Never auto-read or create `SESSION_HANDOFF.md` / `HANDOFF.md` unless explicitly requested.
 - **Native T3 TODO Widget Only:** Use the built-in task tool (`update_steps` / `TodoWrite` / `update_plan`) for multi-step work. Never spam fake Markdown TODO checklists (`- [ ]`, `[-]`, `[x]`) inside chat replies.
 - **No Auto-Memory Cross-Leak:** Claude disables auto-memory (`autoMemoryEnabled: false`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"`); Codex sets `[features] memories = false`.
-- **Context Compaction Settings:** T3 sets `"idleCompaction": "onReturn"`; `.bashrc`/`.profile` exports `AGY_CLI_AUTO_COMPACT_OVERRIDE=250K`; Codex uses `model_context_window = 1_050_000` and `model_auto_compact_token_limit = 700_000`.
+- **Context Compaction Settings:** T3 sets `"idleCompaction": "onReturn"` and `autoCompactWindow: "300000"` on Claude providers; `.bashrc`/`.profile` exports `AGY_CLI_AUTO_COMPACT_OVERRIDE=300K`; Claude Code sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW="300000"`; Codex uses `model_context_window = 1_050_000` and `model_auto_compact_token_limit = 300_000`; Gemini CLI sets `model.compressionThreshold = 0.3`.
 
 ## 2. Zero Guessing, Anti-Lying & Two-Bucket Verification
 - **Read the source of truth first:** Never guess class/method names, signatures, imports, routes, API endpoints, binary/deploy paths, config keys, CSS tokens, or live server state.
@@ -66,7 +66,7 @@ Everything distilled from the global instructions, gate scripts, hook configs, a
 - **Claude Code `&` background subshell ban:** Never use `( ... ) & ... wait` inside a Bash tool call — Claude Code's built-in static checker forces manual human approval even in `bypassPermissions` mode. Keep Bash commands flat and simple; avoid multiple `cd`s, process substitution (`>(...)`), complex `for` loops with redirections, or unquoted variable globs in `rm`/`xargs`.
 - **Codex hook output quirk:** Keep Codex hook outputs compliant (avoid unsupported `additionalContext` fields where rejected).
 - **T3 Antigravity account isolation & auto-sync:** Every new T3 Antigravity account creates a separate folder under `~/.t3/userdata/providers/antigravity/<id>`. The `prod-gate-sync.path` systemd watcher + `SessionStart` hook run `sync-all-providers.sh` to symlink `config/{GEMINI.md,hooks.json,mcp_config.json}`, ensure valid `config/skills.json`, and link core skills across all providers.
-- **Compaction override:** `AGY_CLI_AUTO_COMPACT_OVERRIDE=250K` is exported in `.bashrc`/`.profile`.
+- **Compaction override:** `AGY_CLI_AUTO_COMPACT_OVERRIDE=300K` is exported in `.bashrc`/`.profile` (and `t3-server.service` on headless T3 servers).
 - **No baked-in proxies or hardcoded usernames:** Proxy env vars, `OPENAI_BASE_URL`, private IPs, and user-specific `/home/<user>` paths are excluded from this bundle; `install.sh` expands `__HOME__`, `__USER__`, `__NODE_BIN__`, and `__CHROME_BIN__` dynamically at install time.
 - **Debugging cap:** After 2–3 failed fix attempts on one test/build/E2E issue, stop, summarize root cause and options, and ask the user.
 

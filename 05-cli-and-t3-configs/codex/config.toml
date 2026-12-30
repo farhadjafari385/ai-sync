@@ -1,7 +1,7 @@
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 model_context_window = 1_050_000
-model_auto_compact_token_limit = 700_000
+model_auto_compact_token_limit = 300_000
 
 [desktop]
 migratedFollowUpQueueToSteer = true

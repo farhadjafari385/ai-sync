@@ -29,7 +29,7 @@ FENCE_END = "# <<< AI-CLI-T3-SETUP <<<"
 MANAGED_STAMP = ".ai-sync-managed"
 
 FENCE_BLOCK = f"""{FENCE_START}
-export AGY_CLI_AUTO_COMPACT_OVERRIDE=250K
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=300K
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) export PATH="$HOME/.local/bin:$PATH" ;;
@@ -651,6 +651,9 @@ def cmd_merge_json(args: argparse.Namespace) -> int:
 
     if profile == "gemini-settings":
         merged = dict(existing)
+        model_cfg = merged.setdefault("model", {})
+        if isinstance(model_cfg, dict):
+            model_cfg["compressionThreshold"] = 0.3
         mcp = merged.setdefault("mcpServers", {})
         if not isinstance(mcp, dict):
             eprint(f"ERROR: {dst} mcpServers is not a JSON object; refusing to overwrite.")
@@ -727,6 +730,13 @@ def cmd_merge_json(args: argparse.Namespace) -> int:
     if profile == "t3-settings":
         merged = dict(existing)
         merged["idleCompaction"] = "onReturn"
+        providers = merged.get("providerInstances")
+        if isinstance(providers, dict):
+            for _pname, pdata in providers.items():
+                if isinstance(pdata, dict) and pdata.get("driver") == "claudeAgent":
+                    pcfg = pdata.setdefault("config", {})
+                    if isinstance(pcfg, dict):
+                        pcfg["autoCompactWindow"] = "300000"
         mcp = merged.setdefault("mcpServers", {})
         if not isinstance(mcp, dict):
             eprint(f"ERROR: {dst} mcpServers is not a JSON object; refusing to overwrite.")
@@ -872,20 +882,31 @@ def cmd_merge_toml(args: argparse.Namespace) -> int:
 
     preamble, sections = _parse_toml_sections(existing_text)
 
-    # Top-level defaults (never clobber user-modified keys)
+    # Top-level defaults (never clobber user-modified keys, except managed auto-compact limit)
     top_defaults = [
         ("model", '"gpt-6.2-sol"'),
         ("model_reasoning_effort", '"medium"'),
         ("model_context_window", "1_050_000"),
-        ("model_auto_compact_token_limit", "700_000"),
     ]
+    managed_top = {
+        "model_auto_compact_token_limit": "300_000",
+    }
     existing_top = set()
+    updated_preamble: list[str] = []
     for line in preamble:
         m = _KEY_RX.match(line)
         if m:
-            existing_top.add(m.group(1))
-    preamble = _trim_trailing_blank(preamble)
+            key = m.group(1)
+            existing_top.add(key)
+            if key in managed_top:
+                updated_preamble.append(f"{key} = {managed_top[key]}")
+                continue
+        updated_preamble.append(line)
+    preamble = _trim_trailing_blank(updated_preamble)
     for k, raw_val in top_defaults:
+        if k not in existing_top:
+            preamble.append(f"{k} = {raw_val}")
+    for k, raw_val in managed_top.items():
         if k not in existing_top:
             preamble.append(f"{k} = {raw_val}")
 

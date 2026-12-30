@@ -1,4 +1,7 @@
 {
+  "model": {
+    "compressionThreshold": 0.3
+  },
   "mcpServers": {
     "graphify": {
       "command": "__HOME__/.config/graphify-gate/graphify-mcp-launcher.sh",

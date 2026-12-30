@@ -519,7 +519,7 @@ function Invoke-InstallPipeline {
 
   # [8/8] User environment PATH & AGY_CLI_AUTO_COMPACT_OVERRIDE
   if ((-not $DryRun) -and (-not $IsSandbox)) {
-    [Environment]::SetEnvironmentVariable("AGY_CLI_AUTO_COMPACT_OVERRIDE", "250K", "User")
+    [Environment]::SetEnvironmentVariable("AGY_CLI_AUTO_COMPACT_OVERRIDE", "300K", "User")
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if (-not $userPath) { $userPath = "" }
     $parts = $userPath.Split(";") | Where-Object { $_ -ne "" }
