@@ -83,7 +83,19 @@ function allow() {
   process.exit(0);
 }
 
+function buildBlockResponse(provider, count, threshold) {
+  const decision = provider === 'claude' || provider === 'codex' ? 'block' : 'continue';
+  return {
+    decision,
+    reason: `COMPACTION_GUARD: This thread has compacted ${count} times (>= ${threshold}). Update DELIVERY_CONTRACT.md (if present) with exact completed vs remaining items, finish your current atomic step cleanly, report STATUS: CHECKPOINT (X/Y) instead of DONE, and launch a fresh thread via t3_thread_launch (same project/worktree) pointing to the contract file so zero planned scope is lost.`
+  };
+}
+
 const args = process.argv.slice(2);
+const provider = args.includes('--stdin-claude-stop')
+  ? 'claude'
+  : (args.includes('--stdin-codex-stop') ? 'codex' : 'antigravity');
+
 if (args.includes('--self-test')) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-test-'));
   const fakeTranscript = path.join(tmpDir, 'transcript.jsonl');
@@ -94,7 +106,17 @@ if (args.includes('--self-test')) {
     console.error(`FAIL: expected 2 compactions, got ${n}`);
     process.exit(1);
   }
-  console.log('PASS: compaction-guard self-test (count=2)');
+  const agyResp = buildBlockResponse('antigravity', 2, 2);
+  if (agyResp.decision !== 'continue') {
+    console.error(`FAIL: Antigravity Stop hook must emit decision=continue, got ${agyResp.decision}`);
+    process.exit(1);
+  }
+  const claudeResp = buildBlockResponse('claude', 2, 2);
+  if (claudeResp.decision !== 'block') {
+    console.error(`FAIL: Claude Stop hook must emit decision=block, got ${claudeResp.decision}`);
+    process.exit(1);
+  }
+  console.log('PASS: compaction-guard self-test (count=2, antigravity=continue, claude=block)');
   process.exit(0);
 }
 
@@ -103,7 +125,7 @@ if (!raw.trim()) allow();
 
 try {
   const payload = JSON.parse(raw);
-  if (payload.continuationActive || (payload.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL')) {
+  if (payload.continuationActive || payload.stop_hook_active || (payload.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL')) {
     allow();
   }
   const convId = sanitizeId(payload.conversationId || payload.session_id || payload.sessionId);
@@ -122,10 +144,7 @@ try {
   if (state.warnedCount >= count) allow();
 
   saveState(stateFile, { warnedCount: count, updatedAt: Date.now() });
-  console.log(JSON.stringify({
-    decision: 'deny',
-    reason: `COMPACTION_GUARD: This thread has compacted ${count} times (>= ${THRESHOLD}). Finish your current step cleanly, write a concise handoff summary, and launch a fresh thread via t3_thread_launch (same project/worktree) so token usage stays lean.`
-  }));
+  console.log(JSON.stringify(buildBlockResponse(provider, count, THRESHOLD)));
   process.exit(0);
 } catch {
   allow();

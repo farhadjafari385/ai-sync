@@ -63,7 +63,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "run_command|read_file|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "matcher": "run_command|read_file|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|update_steps",
         "hooks": [
           {
             "type": "command",

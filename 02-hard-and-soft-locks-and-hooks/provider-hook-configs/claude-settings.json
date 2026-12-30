@@ -96,7 +96,7 @@
         ]
       },
       {
-        "matcher": "Bash|Read|Edit|Write|MultiEdit",
+        "matcher": "Bash|Read|Edit|Write|MultiEdit|TodoWrite",
         "hooks": [
           {
             "type": "command",

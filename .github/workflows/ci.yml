@@ -59,6 +59,7 @@ jobs:
       - name: Safety & UI gate self-tests
         run: |
           node 02-hard-and-soft-locks-and-hooks/gates/prod-gate/prod-gate.mjs --self-test
+          node 02-hard-and-soft-locks-and-hooks/gates/prod-gate/compaction-guard.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/graphify-gate/graphify-gate.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-gate.mjs --self-test
           node 02-hard-and-soft-locks-and-hooks/gates/ui-gate/visual-check.mjs --self-test

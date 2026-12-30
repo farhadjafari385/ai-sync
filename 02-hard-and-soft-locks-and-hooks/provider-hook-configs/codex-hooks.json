@@ -50,7 +50,7 @@
         ]
       },
       {
-        "matcher": "Bash|shell|exec_command|Read|Edit|Write|apply_patch",
+        "matcher": "Bash|shell|exec_command|Read|Edit|Write|apply_patch|update_plan",
         "hooks": [
           {
             "type": "command",

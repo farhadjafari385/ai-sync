@@ -33,17 +33,19 @@ run_verify() (
 
   tui_banner "ai-sync verify" "HOME=$target_home · os=$os_name · skip_tools=$skip_tools"
 
-  # 1. prod-gate.mjs --self-test
-  local out rc pg_ratio pg_mode
+  # 1. prod-gate.mjs + compaction-guard.mjs --self-test
+  local out rc cg_out cg_rc pg_ratio pg_mode
   out="$(node "$target_home/.config/prod-gate/prod-gate.mjs" --self-test 2>&1)"
   rc=$?
+  cg_out="$(node "$target_home/.config/prod-gate/compaction-guard.mjs" --self-test 2>&1)"
+  cg_rc=$?
   pg_ratio="$(printf '%s' "$out" | sed -nE 's/.*PROD-GATE SELF-TEST PASSED: ([0-9]+\/[0-9]+) assertions OK.*/\1/p' | head -n 1)"
   pg_mode="standard"
   [ "$pg_ratio" = "148/148" ] && pg_mode="no-prompt"
-  if [ "$rc" -eq 0 ] && [ -n "$pg_ratio" ]; then
-    v_ok "1. prod-gate self-test ($pg_ratio, mode=$pg_mode)"
+  if [ "$rc" -eq 0 ] && [ "$cg_rc" -eq 0 ] && [ -n "$pg_ratio" ]; then
+    v_ok "1. prod-gate ($pg_ratio, mode=$pg_mode) & compaction-guard self-test OK"
   else
-    v_fail "1. prod-gate self-test" "rc=$rc output=$(printf '%s' "$out" | tail -n 3 | tr '\n' ' ')"
+    v_fail "1. prod-gate / compaction-guard self-test" "pg_rc=$rc cg_rc=$cg_rc pg=$(printf '%s' "$out" | tail -n 2 | tr '\n' ' ') cg=$(printf '%s' "$cg_out" | tail -n 2 | tr '\n' ' ')"
   fi
 
   # 2. graphify-gate.mjs --self-test

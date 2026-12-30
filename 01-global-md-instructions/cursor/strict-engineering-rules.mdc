@@ -8,10 +8,10 @@ alwaysApply: true
 Always read and obey `~/.cursor/skills/strict-engineering-rules/SKILL.md` (canonical: `~/.agents/skills/strict-engineering-rules/SKILL.md`) on 100% of tasks.
 
 1. **Never guess** — verify exact source of truth (Graphify first if indexed); label unverified items `NOT VERIFIED`.
-2. **Done = 100% done & proven** — execute post-edit checks with redacted raw output; separate **VERIFIED** from **NOT YET VERIFIED**; zero stubs/TODOs.
+2. **Done = 100% done & proven (Lock #8)** — execute a real build/test/E2E check after the final edit (`ls`/`git status` never count) with redacted raw output; separate **VERIFIED** from **NOT YET VERIFIED**; zero `TODO`/`FIXME`/`NotImplemented`/`Coming soon`/mock stubs; never say "DONE" while deferring planned scope to "Phase 2" — report `STATUS: PARTIAL (X/Y)` or `STATUS: BLOCKED` until 100% complete.
 3. **No unnecessary questions/options** — decide and act when clear; ask once only for real ambiguity, user-only secrets, or destructive/prod gates.
 4. **100% certainty** about intent and actual runtime behavior (flow, flags, edge cases, callers; label residual unexecuted scope `NOT YET VERIFIED`). On live production bugs, reproduce on the live URL/DOM/logs and check recent `git log -n 10` before patching local causes.
-5. **Never miss anything** — enumerate requirements up front and audit full `git diff`.
+5. **Never miss anything (Full-Plan Delivery Contract)** — on any multi-module/full-project/reviewed-plan build (`>= 3` deliverables), materialize every planned module, DB table, API, UI page, and E2E test as `- [ ]` checkboxes in repo-root `DELIVERY_CONTRACT.md` BEFORE coding, never shrink items, check `[x]` only after real verification, and audit full `git diff` before reporting done.
 6. **Never break anything** — check callers/importers first; re-run lint, typecheck, build, and regression checks.
 7. **Grounded confidence** — decisive, evidence-backed conclusions, never hedging or unverified bluffing.
 8. **Short, clear, full replies** — Result, Verified (+ HTML report link), Not Yet Verified (if any), Handoff (if needed).

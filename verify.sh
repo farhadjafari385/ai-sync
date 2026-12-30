@@ -62,18 +62,20 @@ fail() {
 
 echo "==> Verifying AI-CLI-T3 setup in HOME=$TARGET_HOME (os=$OS_NAME, skip_tools=$SKIP_TOOLS)"
 
-# 1. prod-gate.mjs --self-test (accepts standard 147/147 bundled or 148/148 live no-prompt profile)
+# 1. prod-gate.mjs --self-test + compaction-guard.mjs --self-test
 out="$(node "$TARGET_HOME/.config/prod-gate/prod-gate.mjs" --self-test 2>&1)"
 rc=$?
+cg_out="$(node "$TARGET_HOME/.config/prod-gate/compaction-guard.mjs" --self-test 2>&1)"
+cg_rc=$?
 PG_RATIO="$(printf '%s' "$out" | sed -nE 's/.*PROD-GATE SELF-TEST PASSED: ([0-9]+\/[0-9]+) assertions OK.*/\1/p' | head -n 1)"
 PG_MODE="standard"
 if [ "$PG_RATIO" = "148/148" ]; then
   PG_MODE="no-prompt"
 fi
-if [ "$rc" -eq 0 ] && [ -n "$PG_RATIO" ]; then
-  ok "1. prod-gate self-test ($PG_RATIO, mode=$PG_MODE)"
+if [ "$rc" -eq 0 ] && [ "$cg_rc" -eq 0 ] && [ -n "$PG_RATIO" ]; then
+  ok "1. prod-gate ($PG_RATIO, mode=$PG_MODE) & compaction-guard self-test OK"
 else
-  fail "1. prod-gate self-test" "rc=$rc output=$(printf '%s' "$out" | tail -n 3 | tr '\n' ' ')"
+  fail "1. prod-gate / compaction-guard self-test" "pg_rc=$rc cg_rc=$cg_rc pg=$(printf '%s' "$out" | tail -n 2 | tr '\n' ' ') cg=$(printf '%s' "$cg_out" | tail -n 2 | tr '\n' ' ')"
 fi
 
 # 2. graphify-gate.mjs --self-test (21 passed, 0 failed)

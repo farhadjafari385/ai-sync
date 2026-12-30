@@ -21,7 +21,7 @@
       },
       {
         "command": "node __HOME__/.config/prod-gate/prod-gate.mjs --stdin-cursor-post",
-        "matcher": "^(Shell|Bash|Read|Write|Edit|StrReplace|MultiEdit)$",
+        "matcher": "^(Shell|Bash|Read|Write|Edit|StrReplace|MultiEdit|TodoWrite)$",
         "timeout": 5
       }
     ],

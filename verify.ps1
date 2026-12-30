@@ -42,13 +42,16 @@ if (-not $PyBin) {
 
 Write-Host "==> Verifying AI-CLI-T3 setup in HOME=$TargetHome (windows, skip_tools=$SkipTools)"
 
-# 1. prod-gate self-test
+# 1. prod-gate + compaction-guard self-test
 $pgOut = (& $NodeBin (Join-Path $TargetHome ".config\prod-gate\prod-gate.mjs") --self-test 2>&1) -join "`n"
-if ($LASTEXITCODE -eq 0 -and $pgOut -match "PROD-GATE SELF-TEST PASSED: (\d+/\d+) assertions OK") {
+$pgRc = $LASTEXITCODE
+$cgOut = (& $NodeBin (Join-Path $TargetHome ".config\prod-gate\compaction-guard.mjs") --self-test 2>&1) -join "`n"
+$cgRc = $LASTEXITCODE
+if ($pgRc -eq 0 -and $cgRc -eq 0 -and $pgOut -match "PROD-GATE SELF-TEST PASSED: (\d+/\d+) assertions OK") {
   $pgRatio = $Matches[1]
-  Pass-Check "1. prod-gate self-test ($pgRatio)"
+  Pass-Check "1. prod-gate ($pgRatio) & compaction-guard self-test OK"
 } else {
-  Fail-Check "1. prod-gate self-test" $pgOut
+  Fail-Check "1. prod-gate / compaction-guard self-test" "$pgOut | $cgOut"
 }
 
 # 2. graphify-gate self-test

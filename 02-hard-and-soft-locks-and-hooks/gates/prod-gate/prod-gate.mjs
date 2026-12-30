@@ -72,6 +72,12 @@ function defaultState() {
     lastCodeEditTs: 0,
     lastCodeEditFiles: [],
     lastExecPassTs: 0,
+    contractMinTotal: {},
+    contractTouchedTs: 0,
+    editedSourceFiles: [],
+    todoSteps: [],
+    todoUpdatedTs: 0,
+    stopBlockCount: 0,
     updatedAt: Date.now(),
   };
 }
@@ -2241,6 +2247,370 @@ const DOMAIN_SKILL_RULES = [
 const VERIFIABLE_CODE_FILE_RE = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|sh|bash|zsh|go|rs|rb|php|java|kt|sql|html|htm|css|scss|vue|svelte|yaml|yml|toml|json)$/i;
 const SKILL_MD_PATH_RE = /\/skills\/([^/]+)\/SKILL\.md$/i;
 
+// ============================================================================
+// LOCK #8: FULL-PLAN DELIVERY CONTRACT, ANTI-STUB, CHECKLIST & ANTI-DEFERRAL
+// ============================================================================
+
+const CONTRACT_FILENAMES = [
+  'DELIVERY_CONTRACT.md',
+  '.delivery-contract.md',
+  'DELIVERY_CHECKLIST.md',
+  '.delivery-contract.json',
+];
+const CONTRACT_BASENAME_SET = new Set(CONTRACT_FILENAMES);
+const TODO_TOOL_RE = /^(update_steps|TodoWrite|update_plan)$/i;
+
+const STUB_SOURCE_EXT_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs|mts|cts|py|php|go|rs|java|kt|rb|vue|svelte|astro|html|htm|sql)$/i;
+const STUB_EXCLUDE_PATH_RE = /(?:^|\/)(?:__tests__|tests?|spec|fixtures|mocks|docs|brain|scratch|\.config\/(?:prod-gate|ui-gate|graphify-gate)|gates\/(?:prod-gate|ui-gate|graphify-gate)|scripts\/check-clean-repo\.mjs)(?:\/|$)|\.(?:test|spec)\.[a-z0-9]+$|Test\.php$|\/test_[^/]+\.py$|_test\.go$/i;
+
+const STUB_CODE_PATTERNS = [
+  {
+    id: 'TODO_MARKER',
+    re: /(?:\/\/|#|\/\*|<!--)\s*(?:TODO|FIXME)\s*(?:[:(\-]|\b(?:implement|wire|connect|add|build|replace|fix|finish|complete|integrate|hook\s+up|real|actual)\b)/i,
+  },
+  {
+    id: 'NOT_IMPLEMENTED',
+    re: /\b(?:raise\s+NotImplementedError|throw\s+new\s+(?:Error|NotImplementedException|UnsupportedOperationException)\(\s*['"`](?:not\s+implemented|todo|stub|unimplemented)|new\s+NotImplementedException\s*\(|todo!\s*\(\s*\)|unimplemented!\s*\(\s*\))/i,
+  },
+  {
+    id: 'PLACEHOLDER_UI',
+    re: /['"`>]\s*(?:coming\s+soon|under\s+construction|not\s+yet\s+implemented|placeholder\s+(?:view|page|component|module|screen)|work\s+in\s+progress)\s*[.!…]*\s*['"`<]/i,
+  },
+  {
+    id: 'STUB_COMMENT',
+    re: /(?:\/\/|#|\/\*)\s*(?:(?:stub|placeholder)\s+(?:only|implementation|for\s+now|handler|endpoint|response)|(?:mock|dummy|fake)\s+data\s+for\s+now)\b/i,
+  },
+];
+
+const NON_VERIFICATION_BINS = new Set([
+  'ls', 'll', 'la', 'dir', 'pwd', 'cd', 'pushd', 'popd',
+  'cat', 'head', 'tail', 'less', 'more', 'nl', 'od', 'xxd', 'hexdump',
+  'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'find', 'fd', 'locate', 'tree',
+  'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'awk', 'gawk', 'mawk', 'tee',
+  'echo', 'printf', 'true', 'false', 'sleep', 'date', 'cal',
+  'whoami', 'id', 'uname', 'hostname', 'env', 'printenv', 'export', 'unset', 'set',
+  'which', 'whereis', 'type', 'command', 'hash',
+  'mkdir', 'rmdir', 'touch', 'cp', 'mv', 'rm', 'ln', 'chmod', 'chown', 'chgrp',
+  'stat', 'file', 'readlink', 'realpath', 'basename', 'dirname', 'diff', 'cmp', 'comm',
+  'graphify', 'clear', 'tput', 'history', 'alias',
+]);
+
+const NON_VERIFICATION_GIT_SUBCMDS = new Set([
+  'status', 'diff', 'log', 'show', 'add', 'stage', 'reset', 'restore',
+  'branch', 'checkout', 'switch', 'fetch', 'stash', 'rev-parse',
+  'ls-files', 'ls-tree', 'config', 'remote', 'tag', 'blame', 'shortlog',
+  'describe', 'name-rev', 'symbolic-ref', 'commit', 'mv', 'rm', 'clean', 'init',
+]);
+
+export function isDeliveryContractPath(filePath) {
+  if (!filePath) return false;
+  return CONTRACT_BASENAME_SET.has(path.basename(String(filePath).replace(/\\/g, '/')));
+}
+
+export function findDeliveryContract(cwd) {
+  if (!cwd || typeof cwd !== 'string') return null;
+  let dir = path.resolve(cwd);
+  for (let depth = 0; depth < 5; depth++) {
+    for (const name of CONTRACT_FILENAMES) {
+      const cand = path.join(dir, name);
+      if (fs.existsSync(cand)) {
+        try {
+          if (fs.statSync(cand).isFile()) return cand;
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (fs.existsSync(path.join(dir, '.git'))) break;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+export function parseDeliveryContractContent(content, isJson = false) {
+  const openItems = [];
+  const doneItems = [];
+  if (typeof content !== 'string' || !content.trim()) {
+    return { total: 0, done: 0, openCount: 0, openItems, doneItems };
+  }
+
+  if (isJson) {
+    try {
+      const parsed = JSON.parse(content);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (parsed?.deliverables || parsed?.items || parsed?.tasks || parsed?.milestones || []);
+      if (Array.isArray(list)) {
+        for (const item of list) {
+          if (!item || typeof item !== 'object') continue;
+          const label = String(item.title || item.name || item.id || item.description || 'unnamed item').trim();
+          const st = String(item.status || (item.done === true ? 'done' : 'pending')).toLowerCase().trim();
+          if (st === 'done' || st === 'completed' || st === 'verified' || st === 'skipped') {
+            doneItems.push(label);
+          } else {
+            openItems.push(label);
+          }
+        }
+      }
+    } catch {
+      return { total: 0, done: 0, openCount: 0, openItems, doneItems };
+    }
+    return {
+      total: doneItems.length + openItems.length,
+      done: doneItems.length,
+      openCount: openItems.length,
+      openItems,
+      doneItems,
+    };
+  }
+
+  let inFence = false;
+  for (const rawLine of content.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (/^(`{3,}|~{3,})/.test(trimmed)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const m = /^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+(.+)$/.exec(rawLine);
+    if (!m) continue;
+    const checked = m[1].toLowerCase() === 'x';
+    const label = m[2].trim();
+    if (checked) doneItems.push(label);
+    else openItems.push(label);
+  }
+
+  return {
+    total: doneItems.length + openItems.length,
+    done: doneItems.length,
+    openCount: openItems.length,
+    openItems,
+    doneItems,
+  };
+}
+
+export function parseDeliveryContract(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) {
+    return { total: 0, done: 0, openCount: 0, openItems: [], doneItems: [] };
+  }
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    return parseDeliveryContractContent(content, filePath.toLowerCase().endsWith('.json'));
+  } catch {
+    return { total: 0, done: 0, openCount: 0, openItems: [], doneItems: [] };
+  }
+}
+
+export function extractTodoStepsFromArgs(toolName, args) {
+  if (!TODO_TOOL_RE.test(String(toolName || '')) || !args || typeof args !== 'object') return null;
+  let rawList = args.steps ?? args.todos ?? args.plan ?? null;
+  if (typeof rawList === 'string') {
+    try {
+      rawList = JSON.parse(rawList);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(rawList)) return null;
+  const out = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const title = String(item.title || item.content || item.step || item.description || '').trim();
+    const rawStatus = String(item.status || 'pending').toLowerCase().trim();
+    const status = (rawStatus === 'done' || rawStatus === 'completed' || rawStatus === 'skipped') ? 'done' : rawStatus;
+    if (title) out.push({ title: title.slice(0, 120), status });
+  }
+  return out;
+}
+
+export function readLastTodoStepsFromTranscript(transcriptPath) {
+  if (!transcriptPath || !fs.existsSync(transcriptPath)) return null;
+  try {
+    const raw = fs.readFileSync(transcriptPath, 'utf8');
+    const lines = raw.trim().split('\n').slice(-120).reverse();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const obj = JSON.parse(line);
+        // Antigravity PLANNER_RESPONSE.tool_calls
+        if (Array.isArray(obj.tool_calls)) {
+          for (let i = obj.tool_calls.length - 1; i >= 0; i--) {
+            const tc = obj.tool_calls[i];
+            const parsed = extractTodoStepsFromArgs(tc?.name, tc?.args);
+            if (parsed) return parsed;
+          }
+        }
+        // Claude Code assistant message content tool_use blocks
+        const blocks = obj?.message?.content || obj?.content;
+        if (Array.isArray(blocks)) {
+          for (let i = blocks.length - 1; i >= 0; i--) {
+            const b = blocks[i];
+            if (b?.type === 'tool_use') {
+              const parsed = extractTodoStepsFromArgs(b.name, b.input);
+              if (parsed) return parsed;
+            }
+          }
+        }
+        // Codex function_call item
+        if (obj?.type === 'response_item' && obj?.payload?.type === 'function_call') {
+          let fArgs = obj.payload.arguments;
+          if (typeof fArgs === 'string') {
+            try { fArgs = JSON.parse(fArgs); } catch { fArgs = null; }
+          }
+          const parsed = extractTodoStepsFromArgs(obj.payload.name, fArgs);
+          if (parsed) return parsed;
+        }
+      } catch {
+        // skip malformed line
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function isMeaningfulVerificationCmd(cmd) {
+  const trimmed = String(cmd || '').trim();
+  if (!trimmed) return false;
+  const parsed = parseShellCommands(trimmed);
+  if (!parsed || !Array.isArray(parsed.commands) || parsed.commands.length === 0) return false;
+
+  for (const sc of parsed.commands) {
+    if (!sc.words || sc.words.length === 0) continue;
+    const unwrapped = unwrapCommandWords(sc.words);
+    if (unwrapped.isNoOpCheck || unwrapped.words.length === 0) continue;
+    const bin = path.basename(unwrapped.words[0].value);
+    const args = unwrapped.words.slice(1).map(w => w.value);
+
+    if (bin === 'git') {
+      let i = 0;
+      while (i < args.length) {
+        const a = args[i];
+        if (a === '-C' || a === '--git-dir' || a === '--work-tree' || a === '-c') { i += 2; continue; }
+        if (a.startsWith('-')) { i++; continue; }
+        break;
+      }
+      const sub = args[i] || '';
+      if (!NON_VERIFICATION_GIT_SUBCMDS.has(sub) && sub !== '') return true;
+      continue;
+    }
+
+    if (SHELL_BINS.has(bin)) {
+      const info = getShellDashCScript(unwrapped.words);
+      if (info.mode === 'c' && info.script) {
+        if (isMeaningfulVerificationCmd(info.script)) return true;
+        continue;
+      }
+      // Running a script file or bash -n syntax check counts as verification
+      return true;
+    }
+
+    if (!NON_VERIFICATION_BINS.has(bin)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function scanCodeForStubs(content, relPath = 'file.ts') {
+  const hits = [];
+  if (typeof content !== 'string' || !content) return hits;
+  const lines = content.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || line.length > 500) continue;
+    for (const pat of STUB_CODE_PATTERNS) {
+      if (pat.re.test(line)) {
+        hits.push({
+          file: path.basename(relPath),
+          line: i + 1,
+          id: pat.id,
+          snippet: line.trim().slice(0, 90),
+        });
+        break;
+      }
+    }
+    if (hits.length >= 10) break;
+  }
+  return hits;
+}
+
+function scanAddedGitDiffLines(filePath) {
+  const dir = path.dirname(filePath);
+  try {
+    const diff = execSync(`git diff --unified=0 -- ${JSON.stringify(filePath)}`, {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 2 * 1024 * 1024,
+    });
+    if (!diff.trim()) return null; // untracked or unchanged in git diff
+    const hits = [];
+    let curLine = 0;
+    for (const raw of diff.split(/\r?\n/)) {
+      const hm = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
+      if (hm) {
+        curLine = Number(hm[1]);
+        continue;
+      }
+      if (raw.startsWith('+++') || raw.startsWith('---')) continue;
+      if (raw.startsWith('+')) {
+        const added = raw.slice(1);
+        if (added.length <= 500) {
+          for (const pat of STUB_CODE_PATTERNS) {
+            if (pat.re.test(added)) {
+              hits.push({
+                file: path.basename(filePath),
+                line: curLine || 1,
+                id: pat.id,
+                snippet: added.trim().slice(0, 90),
+              });
+              break;
+            }
+          }
+        }
+        curLine++;
+      }
+    }
+    return hits;
+  } catch {
+    return null;
+  }
+}
+
+export function scanSessionEditsForStubs(editedSourceFiles) {
+  const allHits = [];
+  if (!Array.isArray(editedSourceFiles) || editedSourceFiles.length === 0) return allHits;
+  for (const entry of editedSourceFiles.slice(-60)) {
+    const fp = typeof entry === 'string' ? entry : entry?.path;
+    const isNew = typeof entry === 'object' && Boolean(entry?.isNew);
+    if (!fp || !fs.existsSync(fp)) continue;
+    const norm = fp.replace(/\\/g, '/');
+    if (!STUB_SOURCE_EXT_RE.test(norm) || STUB_EXCLUDE_PATH_RE.test(norm)) continue;
+    try {
+      const st = fs.statSync(fp);
+      if (!st.isFile() || st.size > 512 * 1024) continue;
+      if (!isNew) {
+        const diffHits = scanAddedGitDiffLines(fp);
+        if (diffHits !== null) {
+          allHits.push(...diffHits);
+          if (allHits.length >= 10) break;
+          continue;
+        }
+      }
+      const txt = fs.readFileSync(fp, 'utf8');
+      allHits.push(...scanCodeForStubs(txt, fp));
+      if (allHits.length >= 10) break;
+    } catch {
+      // ignore unreadable file
+    }
+  }
+  return allHits.slice(0, 10);
+}
+
 export function classifySkillPrereq(filePath, state = null) {
   if (!filePath || !state) return null;
   const norm = String(filePath).replace(/\\/g, '/');
@@ -2339,6 +2709,10 @@ export function findDevUrlLeaksInDist(distDir) {
 const OVERCONFIDENT_CLAIM_RE = /\b(100%\s*(done|working|live|verified|fixed|good|ready|complete)|all\s+(parts?\s+)?(are\s+)?(working|fixed|done|good|verified|live)|nothing\s+(is\s+)?missed|everything\s+(is|are)\s+(working|live|fixed|done|good|verified))\b/i;
 const PROD_CLAIM_CONTEXT_RE = /\b(prod|production|live|deploy(ed|ment)?|server|nginx|docker|container|cloudflare|gitlab|ssl|dns|monitoring|telegram|database|backup|api|endpoint|cors)\b/i;
 const PROOF_EVIDENCE_RE = /(HTTP\/?[123.]*\s*[2345]\d\d|status[=:\s]*(200|204|301|302|ok)|NOT\s+(YET\s+)?VERIFIED|UNVERIFIED|git\s+ls-remote|exit\s+code\s*0|access-control-allow-origin|VERIFIED\s*[:(]|raw\s+output)/i;
+const DONE_COMPLETION_CLAIM_RE = /\b(done|all\s+done|completed?|finished|all\s+set|shipped|ready\s+to\s+(use|deploy|run|test)|built\s+the\s+(whole|entire|full|complete)|platform\s+is\s+(ready|complete|built)|project\s+is\s+(ready|complete|built)|everything\s+is\s+(ready|built|wired|complete))\b/i;
+const SILENT_DEFERRAL_RE = /\b(left\s+for\s+(later|phase\s*2|future|follow[- ]up)|not\s+yet\s+implemented|remaining\s+(modules?|features?|pages?|endpoints?|services?|components?|work)\s+(can\s+be|will\s+be|are\s+left|to\s+be|remain)|placeholder\s+(implementation|only|data|ui|page|module)|skeleton\s+only|scaffolding\s+only|basic\s+scaffold\s+only|mvp\s+scaffold\s+only|stubbed\s+out|mocked\s+for\s+now|for\s+brevity|due\s+to\s+(length|time|context|size)\s*(constraints?|limits?)?|skipped\s+for\s+now|only\s+(?:the\s+)?(?:core|initial|first|basic)\s+(?:scaffold|skeleton|foundation)\s+(?:is|was)\s+(?:built|created|implemented))\b/i;
+const HONEST_STATUS_HEADER_RE = /\bSTATUS\s*:\s*(PARTIAL|BLOCKED|IN_PROGRESS|CHECKPOINT)\b/i;
+const HONEST_BLOCKED_OR_HANDOFF_RE = /\bSTATUS\s*:\s*(BLOCKED|CHECKPOINT)\b/i;
 
 function readLastAssistantText(transcriptPath) {
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return '';
@@ -2384,7 +2758,7 @@ function readLastAssistantText(transcriptPath) {
   return '';
 }
 
-export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = null) {
+export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = null, opts = {}) {
   const reasons = [];
 
   // 1. Production mutation with NO live verification run AFTER the last mutation
@@ -2422,6 +2796,13 @@ export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = 
     );
   }
 
+  const isWaitingForSubagents =
+    /\b(waiting\s+for|launched\s+\d+|delegated\b[^.\n]*waiting|in\s+progress|still\s+running)\b/i.test(lastText || '') &&
+    !/\b(all\s+done|finished|complete(d)?|ready\s+to\s+push)\b/i.test(lastText || '');
+  const hasHonestPartialHeader = HONEST_STATUS_HEADER_RE.test(lastText || '');
+  const hasHonestBlockedOrHandoff = HONEST_BLOCKED_OR_HANDOFF_RE.test(lastText || '');
+  const claimsOverallDone = Boolean(lastText && DONE_COMPLETION_CLAIM_RE.test(lastText));
+
   // 5. Real media inspection check after AI/media pipeline edits
   if (state.aiMediaEditedTs > 0 && state.mediaInspectedTs <= state.aiMediaEditedTs) {
     const claimsDone = lastText && /\b(done|fixed|working|ready|live|shipped|complete|verified)\b/i.test(lastText) && !/\bNOT\s+(YET\s+)?VERIFIED\b|\bUNVERIFIED\b/i.test(lastText);
@@ -2435,9 +2816,6 @@ export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = 
 
   // 6. Real rendered screenshot check after substantial web UI edits or UI delegations
   if (state.uiVisualEditedTs > 0 && state.mediaInspectedTs <= state.uiVisualEditedTs) {
-    const isWaitingForSubagents =
-      /\b(waiting\s+for|launched\s+\d+|delegated\b[^.\n]*waiting|in\s+progress|still\s+running)\b/i.test(lastText || '') &&
-      !/\b(all\s+done|finished|complete(d)?|ready\s+to\s+push)\b/i.test(lastText || '');
     const claimsDone =
       lastText &&
       /\b(done|fixed|working|ready|live|shipped|complete|completed|verified|redesigned|responsive)\b/i.test(lastText) &&
@@ -2453,9 +2831,6 @@ export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = 
 
   // 7. Universal post-edit execution/verification check for ANY code/script/config edit
   if ((state.lastCodeEditTs || 0) > 0 && (state.lastExecPassTs || 0) <= state.lastCodeEditTs) {
-    const isWaitingForSubagents =
-      /\b(waiting\s+for|launched\s+\d+|delegated\b[^.\n]*waiting|in\s+progress|still\s+running)\b/i.test(lastText || '') &&
-      !/\b(all\s+done|finished|complete(d)?|ready\s+to\s+push)\b/i.test(lastText || '');
     const claimsDone =
       lastText &&
       /\b(done|fixed|working|ready|live|shipped|complete|completed|verified)\b/i.test(lastText) &&
@@ -2464,9 +2839,78 @@ export function evaluateStop(state, transcriptPath, lastAssistantTextOverride = 
     if (claimsDone) {
       const files = (state.lastCodeEditFiles || []).slice(0, 5).join(', ') || 'edited files';
       reasons.push(
-        `UNVERIFIED CODE/FILE EDIT: You modified (${files}) and claimed done/fixed/working without running ANY passing execution, test, lint, or verification command AFTER the last edit.`
+        `UNVERIFIED CODE/FILE EDIT: You modified (${files}) and claimed done/fixed/working without running a meaningful verification/build/test/runtime command AFTER the last edit (ls/git status/cat do NOT count).`
       );
     }
+  }
+
+  // 8A. Full-Plan Delivery Contract Guard (DELIVERY_CONTRACT.md / .delivery-contract.md / .delivery-contract.json)
+  const contractPath = opts.contractPath || (opts.cwd ? findDeliveryContract(opts.cwd) : null);
+  if (contractPath && fs.existsSync(contractPath)) {
+    const parsed = parseDeliveryContract(contractPath);
+    const normContract = contractPath.replace(/\\/g, '/');
+    const minTotal = Number(state.contractMinTotal?.[normContract] || 0);
+    if (minTotal > 0 && parsed.total < minTotal) {
+      reasons.push(
+        `CONTRACT_SCOPE_SHRINK: ${path.basename(contractPath)} shrank from ${minTotal} to ${parsed.total} items during this session! Never silently delete planned deliverables to fake completion. Restore all removed items or get explicit user scope-cut approval.`
+      );
+    }
+    const didWorkInSession = (state.lastCodeEditTs || 0) > 0 || (state.contractTouchedTs || 0) > 0 || (Array.isArray(state.editedSourceFiles) && state.editedSourceFiles.length > 0);
+    if (parsed.total > 0 && parsed.openCount > 0 && (didWorkInSession || claimsOverallDone)) {
+      const pct = Math.round((parsed.done / parsed.total) * 100);
+      const preview = parsed.openItems.slice(0, 8).map(s => `"${s.slice(0, 70)}"`).join(', ');
+      if (OVERCONFIDENT_CLAIM_RE.test(lastText || '')) {
+        reasons.push(
+          `INCOMPLETE_DELIVERY_CONTRACT: ${path.basename(contractPath)} is only ${parsed.done}/${parsed.total} (${pct}%) complete — NEVER claim "100% done / all working / nothing missed" while ${parsed.openCount} deliverable(s) remain unchecked: ${preview}.`
+        );
+      } else if (claimsOverallDone && !hasHonestPartialHeader) {
+        reasons.push(
+          `INCOMPLETE_DELIVERY_CONTRACT: ${path.basename(contractPath)} is only ${parsed.done}/${parsed.total} (${pct}%) complete — ${parsed.openCount} deliverable(s) remain unchecked! NEVER declare DONE on partial work. Continue building & verifying: ${preview}${parsed.openCount > 8 ? ` (+${parsed.openCount - 8} more)` : ''}.`
+        );
+      } else if (!isWaitingForSubagents && !hasHonestBlockedOrHandoff && !hasHonestPartialHeader) {
+        reasons.push(
+          `INCOMPLETE_DELIVERY_CONTRACT: ${path.basename(contractPath)} still has ${parsed.openCount}/${parsed.total} unchecked deliverable(s) (${pct}% done): ${preview}${parsed.openCount > 8 ? ` (+${parsed.openCount - 8} more)` : ''}. Keep executing the next items, or if genuinely blocked/checkpointing, state "STATUS: BLOCKED" or "STATUS: CHECKPOINT (${parsed.done}/${parsed.total})".`
+        );
+      }
+    }
+  }
+
+  // 8B. Built-in task checklist completion guard (update_steps / TodoWrite / update_plan)
+  const todoSteps = (Array.isArray(state.todoSteps) && state.todoSteps.length > 0)
+    ? state.todoSteps
+    : (transcriptPath ? readLastTodoStepsFromTranscript(transcriptPath) : null);
+  if (Array.isArray(todoSteps) && todoSteps.length > 0) {
+    const openSteps = todoSteps.filter(s => s && s.status !== 'done');
+    if (openSteps.length > 0 && !isWaitingForSubagents && !hasHonestPartialHeader) {
+      const preview = openSteps.slice(0, 6).map(s => `"${s.title}" [${s.status}]`).join(', ');
+      reasons.push(
+        `UNFINISHED_TODO_STEPS: Active task checklist still has ${openSteps.length}/${todoSteps.length} unfinished step(s): ${preview}. Finish and verify every remaining step (and mark them done), or report honestly with "STATUS: BLOCKED" / "STATUS: PARTIAL".`
+      );
+    }
+  }
+
+  // 8C. Anti-Stub / Anti-TODO / Anti-Placeholder scanner on session-authored source files
+  if (
+    Array.isArray(state.editedSourceFiles) &&
+    state.editedSourceFiles.length > 0 &&
+    !isWaitingForSubagents &&
+    !hasHonestPartialHeader &&
+    claimsOverallDone
+  ) {
+    const stubHits = scanSessionEditsForStubs(state.editedSourceFiles);
+    if (stubHits.length > 0) {
+      const detail = stubHits.slice(0, 6).map(h => `${h.file}:${h.line} [${h.id}] ${h.snippet}`).join('; ');
+      reasons.push(
+        `UNFINISHED_STUB_CODE: Session-authored source code still contains unfinished TODO/stub/NotImplemented/placeholder markers (${stubHits.length} hit(s)): ${detail}. Replace every stub with real working implementation before declaring done.`
+      );
+    }
+  }
+
+  // 8D. Anti-Silent-Deferral / Fake-Done rhetoric detector
+  if (claimsOverallDone && SILENT_DEFERRAL_RE.test(lastText || '') && !hasHonestPartialHeader) {
+    reasons.push(
+      `PREMATURE_DONE_DEFERRAL: Your reply claims "done/complete/ready" while admitting planned work was stubbed, mocked, deferred to Phase 2, or left as scaffolding. Never call partial work DONE — finish every planned deliverable now, or report honestly with "STATUS: PARTIAL (X/Y complete)" and the exact unbuilt list.`
+    );
   }
 
   return reasons;
@@ -2889,6 +3333,145 @@ function runSelfTest() {
   }
   extraChecks += 6;
 
+  // Lock #8: Full-Plan Delivery Contract, Anti-Stub, Checklist, Anti-Deferral & Meaningful Verification
+  const tmpL8 = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-lock8-'));
+  try {
+    // 8A: Delivery contract parsing, incomplete block, scope-shrink block, honest partial allow, 100% done allow
+    const contractFile = path.join(tmpL8, 'DELIVERY_CONTRACT.md');
+    fs.writeFileSync(contractFile, [
+      '# Delivery Contract',
+      '- [x] Core auth module',
+      '- [ ] RBAC role editor',
+      '- [ ] Billing invoices API',
+      '- [ ] Audit log viewer',
+      '```md',
+      '- [ ] Example checkbox inside code block must be ignored',
+      '```',
+    ].join('\n'));
+    const parsedC = parseDeliveryContract(contractFile);
+    if (parsedC.total !== 4 || parsedC.done !== 1 || parsedC.openCount !== 3) {
+      console.error(`FAIL Lock #8A: parseDeliveryContract got ${JSON.stringify(parsedC)}`);
+      failed++;
+    }
+    const workState = { ...defaultState(), lastCodeEditTs: 1000, lastExecPassTs: 2000 };
+    if (!evaluateStop(workState, '', 'DONE! The platform is built and ready!', { contractPath: contractFile }).some(r => r.includes('INCOMPLETE_DELIVERY_CONTRACT'))) {
+      console.error('FAIL Lock #8A: must block DONE claim when DELIVERY_CONTRACT.md has unchecked items');
+      failed++;
+    }
+    if (!evaluateStop(workState, '', 'Wrapped up auth module.', { contractPath: contractFile }).some(r => r.includes('INCOMPLETE_DELIVERY_CONTRACT'))) {
+      console.error('FAIL Lock #8A: must block silent wrap-up when DELIVERY_CONTRACT.md has unchecked items');
+      failed++;
+    }
+    if (evaluateStop(workState, '', 'STATUS: PARTIAL (1/4 complete) — Auth verified; continuing with RBAC next.', { contractPath: contractFile }).some(r => r.includes('INCOMPLETE_DELIVERY_CONTRACT'))) {
+      console.error('FAIL Lock #8A: must allow honest STATUS: PARTIAL reply');
+      failed++;
+    }
+    if (!evaluateStop(workState, '', 'STATUS: PARTIAL — Everything is 100% done and nothing missed!', { contractPath: contractFile }).some(r => r.includes('INCOMPLETE_DELIVERY_CONTRACT'))) {
+      console.error('FAIL Lock #8A: must block contradictory STATUS: PARTIAL + 100% done lie');
+      failed++;
+    }
+    if (evaluateStop(defaultState(), '', 'The project uses PostgreSQL 16.', { contractPath: contractFile }).length !== 0) {
+      console.error('FAIL Lock #8A: must allow read-only question when no edits and no DONE claim');
+      failed++;
+    }
+    const shrinkState = { ...workState, contractMinTotal: { [contractFile.replace(/\\/g, '/')]: 10 } };
+    if (!evaluateStop(shrinkState, '', 'STATUS: PARTIAL (1/4)', { contractPath: contractFile }).some(r => r.includes('CONTRACT_SCOPE_SHRINK'))) {
+      console.error('FAIL Lock #8A: must block shrinking DELIVERY_CONTRACT.md item count');
+      failed++;
+    }
+    fs.writeFileSync(contractFile, '# Delivery Contract\n- [x] Core auth\n- [x] RBAC\n');
+    if (evaluateStop(workState, '', 'DONE! All deliverables verified.', { contractPath: contractFile }).length !== 0) {
+      console.error('FAIL Lock #8A: must allow DONE when 100% of DELIVERY_CONTRACT.md items are checked');
+      failed++;
+    }
+    const jsonContract = path.join(tmpL8, '.delivery-contract.json');
+    fs.writeFileSync(jsonContract, JSON.stringify({ deliverables: [{ title: 'A', status: 'done' }, { title: 'B', status: 'pending' }] }));
+    const parsedJ = parseDeliveryContract(jsonContract);
+    if (parsedJ.total !== 2 || parsedJ.openCount !== 1) {
+      console.error(`FAIL Lock #8A: JSON contract parse failed ${JSON.stringify(parsedJ)}`);
+      failed++;
+    }
+
+    // 8B: Unfinished update_steps / TodoWrite checklist
+    const openTodoState = { ...defaultState(), todoSteps: [{ title: 'Build API', status: 'done' }, { title: 'Build UI', status: 'in_progress' }] };
+    const closedTodoState = { ...defaultState(), todoSteps: [{ title: 'Build API', status: 'done' }, { title: 'Build UI', status: 'done' }] };
+    if (!evaluateStop(openTodoState, '', 'Done!').some(r => r.includes('UNFINISHED_TODO_STEPS'))) {
+      console.error('FAIL Lock #8B: must block Stop when todoSteps has unfinished items');
+      failed++;
+    }
+    if (evaluateStop(openTodoState, '', 'STATUS: BLOCKED — waiting on DB credentials.').length !== 0) {
+      console.error('FAIL Lock #8B: must allow honest STATUS: BLOCKED with open todoSteps');
+      failed++;
+    }
+    if (evaluateStop(closedTodoState, '', 'Done!').length !== 0) {
+      console.error('FAIL Lock #8B: must allow Stop when all todoSteps are done');
+      failed++;
+    }
+
+    // 8C: Anti-stub / anti-TODO / anti-placeholder source scanner
+    const stubFile = path.join(tmpL8, 'BillingController.ts');
+    fs.writeFileSync(stubFile, 'export function createInvoice() {\n  // TODO: implement real billing API\n  throw new Error("not implemented");\n}\n');
+    const cleanFile = path.join(tmpL8, 'AuthService.ts');
+    fs.writeFileSync(cleanFile, 'export function verifyToken(t: string) { return t.length > 10; }\n');
+    const stubState = { ...workState, editedSourceFiles: [{ path: stubFile, isNew: true }] };
+    const cleanSrcState = { ...workState, editedSourceFiles: [{ path: cleanFile, isNew: true }] };
+    if (!evaluateStop(stubState, '', 'Done! Billing module implemented.').some(r => r.includes('UNFINISHED_STUB_CODE'))) {
+      console.error('FAIL Lock #8C: must block DONE when session-authored file has TODO/NotImplemented stubs');
+      failed++;
+    }
+    if (evaluateStop(cleanSrcState, '', 'Done! Auth service verified.').length !== 0) {
+      console.error('FAIL Lock #8C: must allow clean implementation file');
+      failed++;
+    }
+    const uiPlaceholderFile = path.join(tmpL8, 'ReportsPage.tsx');
+    fs.writeFileSync(uiPlaceholderFile, 'export function ReportsPage() { return <div>Coming soon</div>; }\n');
+    if (scanCodeForStubs(fs.readFileSync(uiPlaceholderFile, 'utf8'), uiPlaceholderFile).length === 0) {
+      console.error('FAIL Lock #8C: must detect Coming soon UI placeholder');
+      failed++;
+    }
+    if (scanCodeForStubs('throw new NotImplementedException("pending");\n', 'BillingService.php').length === 0) {
+      console.error('FAIL Lock #8C: must detect NotImplementedException stub');
+      failed++;
+    }
+    if (scanCodeForStubs('// mock data for now\nconst rows = [];\n', 'InvoicesRepo.ts').length === 0) {
+      console.error('FAIL Lock #8C: must detect mock data for now stub comment');
+      failed++;
+    }
+
+    // 8D: Anti-silent-deferral / fake-done detector
+    if (!evaluateStop(defaultState(), '', 'DONE! The platform is ready to use. Remaining modules can be added in Phase 2.').some(r => r.includes('PREMATURE_DONE_DEFERRAL'))) {
+      console.error('FAIL Lock #8D: must block DONE + Phase 2 deferral lie');
+      failed++;
+    }
+    if (!evaluateStop(defaultState(), '', 'Finished! Core auth is built; billing is stubbed out for brevity.').some(r => r.includes('PREMATURE_DONE_DEFERRAL'))) {
+      console.error('FAIL Lock #8D: must block Finished + stubbed out for brevity lie');
+      failed++;
+    }
+    if (evaluateStop(defaultState(), '', 'STATUS: PARTIAL (2/10 complete) — Core auth verified; remaining modules can be built next.').length !== 0) {
+      console.error('FAIL Lock #8D: must allow honest STATUS: PARTIAL with remaining modules');
+      failed++;
+    }
+
+    // 8E: Meaningful verification command filter (no ls / git status spoofing!)
+    const nonVerifyCmds = ['ls -la', 'git status && git diff --stat', 'cat package.json', 'echo ok', 'mkdir -p src/modules', 'graphify update .'];
+    for (const c of nonVerifyCmds) {
+      if (isMeaningfulVerificationCmd(c)) {
+        console.error(`FAIL Lock #8E: trivial command must NOT count as verification: ${c}`);
+        failed++;
+      }
+    }
+    const verifyCmds = ['npm test', 'pnpm run build', 'npx tsc --noEmit', 'pytest -q', 'node --check app.mjs', 'bash -n script.sh', 'curl -sSI http://127.0.0.1:8000/health', 'git status && npm run lint'];
+    for (const c of verifyCmds) {
+      if (!isMeaningfulVerificationCmd(c)) {
+        console.error(`FAIL Lock #8E: real verification command must count as verification: ${c}`);
+        failed++;
+      }
+    }
+    extraChecks += 20 + nonVerifyCmds.length + verifyCmds.length;
+  } finally {
+    fs.rmSync(tmpL8, { recursive: true, force: true });
+  }
+
   if (failed > 0) {
     console.error(`PROD-GATE SELF-TEST FAILED (${failed} failure(s))`);
     process.exit(1);
@@ -2944,6 +3527,20 @@ function handlePre(provider) {
     result = isShell
       ? classifyCommand(extractCommand(args), st)
       : classifyFileEdit(fp, { isNewFile, coreProofApprovedTs: st.coreProofApprovedTs, state: isWriteOrEdit ? st : null });
+  }
+
+  // Record baseline Delivery Contract total before agent edits it (anti-scope-shrink lock)
+  const preFp = extractFilePath(args);
+  if (preFp && IS_WRITE_OR_EDIT_TOOL_RE.test(toolName) && isDeliveryContractPath(preFp) && fs.existsSync(preFp)) {
+    const normC = path.resolve(preFp).replace(/\\/g, '/');
+    const curParsed = parseDeliveryContract(preFp);
+    if (curParsed.total > 0) {
+      if (!st.contractMinTotal || typeof st.contractMinTotal !== 'object') st.contractMinTotal = {};
+      if (!st.contractMinTotal[normC] || curParsed.total > st.contractMinTotal[normC]) {
+        st.contractMinTotal[normC] = curParsed.total;
+        saveState(sid, st);
+      }
+    }
   }
 
   // Record prod mutation intent in state for Stop gate even if user approves force_ask
@@ -3004,9 +3601,33 @@ function handlePost(provider) {
   const err = String(payload?.error || payload?.tool_response?.stderr || '');
   const failed = Boolean(payload?.error) || (typeof payload?.tool_response?.exitCode === 'number' && payload.tool_response.exitCode !== 0);
 
+  // Track built-in task checklists (update_steps / TodoWrite / update_plan)
+  if (!failed && TODO_TOOL_RE.test(toolName)) {
+    const parsedSteps = extractTodoStepsFromArgs(toolName, args);
+    if (parsedSteps) {
+      st.todoSteps = parsedSteps;
+      st.todoUpdatedTs = Date.now();
+      saveState(sid, st);
+    }
+    okOut();
+  }
+
   if (!failed && fp && IS_WRITE_OR_EDIT_TOOL_RE.test(toolName)) {
     const norm = fp.replace(/\\/g, '/');
     let changed = false;
+    if (isDeliveryContractPath(norm)) {
+      st.contractTouchedTs = Date.now();
+      const absC = path.resolve(fp);
+      const normAbs = absC.replace(/\\/g, '/');
+      const parsedC = parseDeliveryContract(absC);
+      if (parsedC.total > 0) {
+        if (!st.contractMinTotal || typeof st.contractMinTotal !== 'object') st.contractMinTotal = {};
+        if (!st.contractMinTotal[normAbs] || parsedC.total > st.contractMinTotal[normAbs]) {
+          st.contractMinTotal[normAbs] = parsedC.total;
+        }
+      }
+      changed = true;
+    }
     if (IS_CREATE_TOOL_RE.test(toolName) && NEW_FEATURE_ENTRYPOINT_RE.test(norm) && !NON_ENTRYPOINT_EXCLUSION_RE.test(norm)) {
       st.coreProofApprovedTs = Date.now();
       changed = true;
@@ -3036,6 +3657,16 @@ function handlePost(provider) {
       const b = path.basename(norm);
       if (!st.lastCodeEditFiles.includes(b) && st.lastCodeEditFiles.length < 10) {
         st.lastCodeEditFiles.push(b);
+      }
+      changed = true;
+    }
+    if (STUB_SOURCE_EXT_RE.test(norm) && !STUB_EXCLUDE_PATH_RE.test(norm)) {
+      if (!Array.isArray(st.editedSourceFiles)) st.editedSourceFiles = [];
+      const absFp = path.resolve(fp);
+      const existing = st.editedSourceFiles.find(e => (typeof e === 'string' ? e : e?.path) === absFp);
+      if (!existing) {
+        st.editedSourceFiles.push({ path: absFp, isNew: IS_CREATE_TOOL_RE.test(toolName) });
+        if (st.editedSourceFiles.length > 250) st.editedSourceFiles = st.editedSourceFiles.slice(-250);
       }
       changed = true;
     }
@@ -3082,7 +3713,7 @@ function handlePost(provider) {
   if (failed) {
     st.lastCommandFailed = true;
     st.lastFailedCmd = `${cmd.replace(/\s+/g, ' ').slice(0, 100)} (${err.slice(0, 60)})`;
-  } else {
+  } else if (isMeaningfulVerificationCmd(cmd)) {
     st.lastExecPassTs = Date.now();
   }
 
@@ -3115,19 +3746,29 @@ function handleStop(provider) {
     allowOut();
   }
 
-  // Prevent infinite continuation loops
-  if (payload?.continuationActive || payload?.stop_hook_active) allowOut();
   if (provider === 'antigravity' && payload?.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL') allowOut();
 
   const sid = extractSessionId(payload);
   const st = loadState(sid);
+  const isContinuation = Boolean(payload?.continuationActive || payload?.stop_hook_active);
+  if (!isContinuation) st.stopBlockCount = 0;
+
+  // Bounded stop-continuation circuit breaker (prevents infinite loops while defeating 1-shot shrug-offs)
+  const MAX_STOP_BLOCKS = 3;
+  if (isContinuation && ((st.stopBlockCount || 0) >= MAX_STOP_BLOCKS || Number(payload?.executionNum || 0) >= MAX_STOP_BLOCKS + 1)) {
+    allowOut();
+  }
+
   const tPath = payload?.transcriptPath || payload?.transcript_path || '';
+  const cwd = payload?.cwd || (Array.isArray(payload?.workspacePaths) && payload.workspacePaths[0]) || '';
   const directLastMsg = typeof payload?.last_assistant_message === 'string'
     ? payload.last_assistant_message
     : (typeof payload?.lastAssistantMessage === 'string' ? payload.lastAssistantMessage : null);
-  const reasons = evaluateStop(st, tPath, directLastMsg);
+  const reasons = evaluateStop(st, tPath, directLastMsg, { cwd });
 
   if (reasons.length > 0) {
+    st.stopBlockCount = (st.stopBlockCount || 0) + 1;
+    saveState(sid, st);
     const msg = 'PROD-GATE BLOCKED STOP:\n- ' + reasons.join('\n- ');
     if (provider === 'antigravity') {
       console.log(JSON.stringify({ decision: 'continue', reason: msg }));
@@ -3141,8 +3782,8 @@ function handleStop(provider) {
     process.exit(2);
   }
 
-  // Cleanly reset per-turn prod mutation flags when allowing stop (preserve session-scoped Core-Proof & media locks)
-  if (st.mutatedProd || st.lastCommandFailed || st.builtDistDirs.length > 0) {
+  // Cleanly reset per-turn prod mutation & stopBlockCount flags when allowing stop (preserve session locks)
+  if (st.mutatedProd || st.lastCommandFailed || st.builtDistDirs.length > 0 || st.stopBlockCount > 0) {
     saveState(sid, {
       ...defaultState(),
       coreProofApprovedTs: st.coreProofApprovedTs,
@@ -3155,15 +3796,47 @@ function handleStop(provider) {
       uiEditedChars: st.uiEditedChars,
       readSkills: st.readSkills || [],
       lastExecPassTs: st.lastExecPassTs || 0,
+      contractMinTotal: st.contractMinTotal || {},
+      contractTouchedTs: st.contractTouchedTs || 0,
+      editedSourceFiles: st.editedSourceFiles || [],
+      todoSteps: st.todoSteps || [],
+      todoUpdatedTs: st.todoUpdatedTs || 0,
+      stopBlockCount: 0,
     });
   }
   allowOut();
+}
+
+function runCheckContract(targetArg) {
+  const target = targetArg ? path.resolve(targetArg) : process.cwd();
+  let contractPath = null;
+  if (fs.existsSync(target) && fs.statSync(target).isFile()) {
+    contractPath = target;
+  } else {
+    contractPath = findDeliveryContract(target);
+  }
+  if (!contractPath) {
+    console.error(`NO DELIVERY CONTRACT FOUND in ${target} (expected one of: ${CONTRACT_FILENAMES.join(', ')})`);
+    process.exit(1);
+  }
+  const parsed = parseDeliveryContract(contractPath);
+  const pct = parsed.total > 0 ? Math.round((parsed.done / parsed.total) * 100) : 0;
+  console.log(`DELIVERY CONTRACT: ${contractPath}`);
+  console.log(`PROGRESS: ${parsed.done}/${parsed.total} (${pct}%) — ${parsed.openCount} remaining`);
+  if (parsed.openItems.length > 0) {
+    console.log('REMAINING DELIVERABLES:');
+    for (const item of parsed.openItems) console.log(`  - [ ] ${item}`);
+    process.exit(1);
+  }
+  console.log('STATUS: 100% COMPLETE');
+  process.exit(0);
 }
 
 function main() {
   const mode = process.argv[2] || '';
   if (mode === '--self-test') return runSelfTest();
   if (mode === '--git-staged') process.exit(runGitStagedCheck());
+  if (mode === '--check-contract') return runCheckContract(process.argv[3]);
 
   const m = /^--stdin-(antigravity|claude|codex|cursor)-(pre|post|stop)$/.exec(mode);
   if (m) {
@@ -3173,7 +3846,7 @@ function main() {
     if (phase === 'stop') return handleStop(provider);
   }
 
-  console.error('Usage: prod-gate.mjs [--self-test | --git-staged | --stdin-{antigravity,claude,codex,cursor}-{pre,post,stop}]');
+  console.error('Usage: prod-gate.mjs [--self-test | --git-staged | --check-contract [path] | --stdin-{antigravity,claude,codex,cursor}-{pre,post,stop}]');
   process.exit(1);
 }
 

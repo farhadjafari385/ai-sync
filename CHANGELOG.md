@@ -2,6 +2,18 @@
 
 All notable changes to `ai-sync` are documented in this file.
 
+## [1.3.0] - 2026-12-30
+
+### Added & Hardened — Anti-Premature-Done & Full-Plan Delivery Contract Lock (Lock #8)
+- **PROD-GATE Lock #8 (`194/194` self-tests) in `prod-gate.mjs`:**
+  - **On-disk Delivery Contract Guard (`INCOMPLETE_DELIVERY_CONTRACT` & `CONTRACT_SCOPE_SHRINK`):** Automatically inspects repo-root `DELIVERY_CONTRACT.md` / `.delivery-contract.md` / `DELIVERY_CHECKLIST.md` / `.delivery-contract.json` on `Stop`, hard-blocking premature "DONE" claims while any `- [ ]` deliverable remains unchecked and hard-blocking silent deletion/shrinking of planned checklist items. Adds `--check-contract [path]` CLI status check.
+  - **Built-in Task Checklist Guard (`UNFINISHED_TODO_STEPS`):** Tracks `update_steps` (Antigravity), `TodoWrite` (Claude/Cursor), and `update_plan` (Codex) in `PostToolUse` + transcript fallback and blocks stopping with `pending` or `in_progress` steps.
+  - **Diff-Aware Stub / Skeleton Scanner (`UNFINISHED_STUB_CODE`):** Scans session-authored source files (added `+` git diff lines on tracked files, full content on new files; excludes tests/docs/gates) and blocks `// TODO: implement`, `// FIXME`, `NotImplementedError`/`NotImplementedException`, `throw new Error("not implemented")`, `todo!()`, `"Coming soon"`, `"Under construction"`, `// stub implementation`, and `// mock data for now`.
+  - **Anti-Silent-Deferral Guard (`PREMATURE_DONE_DEFERRAL`):** Blocks replies that declare "done/complete/ready" while admitting planned modules were stubbed, mocked, or deferred to "Phase 2 / later".
+  - **Meaningful Verification Filter & 3-Retry Stop Breaker:** Rejects trivial shell commands (`ls`, `git status`, `cat`, `echo`, `graphify`) from spoofing post-edit verification (`lastExecPassTs`) and upgrades `Stop` continuation from 1-shot shrug-off to a bounded 3-retry circuit breaker.
+- **Fixed `compaction-guard.mjs` Antigravity `Stop` hook bug:** Emits `"decision": "continue"` on Antigravity (previously `"deny"`, which Antigravity ignored), `"block"` on Claude/Codex, reminds agents to update `DELIVERY_CONTRACT.md` before fresh-thread handoff, and runs in `verify.sh`, `lib/verify.sh`, `verify.ps1`, and CI.
+- **Universal rule & hook parity:** Updated `PROD_SAFETY_STANDARD.md` (Section 5), `GEMINI.md` (Rule #11), `CLAUDE.md`, `codex/AGENTS.md`, `home/AGENTS.md`, `cursor/strict-engineering-rules.mdc`, `strict-engineering-rules/SKILL.md`, `RULES_AND_LESSONS_PLAYBOOK.md`, `HARD_AND_SOFT_LOCKS.md`, and all 5 provider hook configs (`PostToolUse` matchers for `update_steps`/`TodoWrite`/`update_plan`).
+
 ## [1.2.0] - 2026-12-29
 
 ### Security & Clean-Repo Overhaul
