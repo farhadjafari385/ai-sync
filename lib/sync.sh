@@ -320,6 +320,7 @@ run_sync() {
       mkdir -p "$TARGET_HOME/.openclaw/skills"
     fi
     sync_link "$TARGET_HOME/.agents/skills/strict-engineering-rules" "$TARGET_HOME/.openclaw/skills/strict-engineering-rules"
+    sync_link "$TARGET_HOME/.agents/skills/ci-cd-pipelines" "$TARGET_HOME/.openclaw/skills/ci-cd-pipelines"
   fi
 
   # --- Stage 5: Lossless atomic config merges ---

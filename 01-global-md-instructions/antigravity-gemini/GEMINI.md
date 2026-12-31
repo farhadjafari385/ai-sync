@@ -61,8 +61,9 @@ Apply in every workspace unless explicitly overridden by the user:
    - Follow `~/.config/graphify-gate/GRAPHIFY_STANDARD.md` (enforced by `graphify-gate.mjs`).
    - When `graphify-out/graph.json` exists, query Graphify FIRST via MCP (`query_graph`, `get_node`, `get_neighbors`, `shortest_path`, `affected`, `get_section`, `god_nodes`) or terse CLI (`graphify def/callers/callees/chain/importers/tests/outline/section/query`) before broad `grep`/`rg`/`find`. Read targeted line slices on disk before editing; run `graphify update .` after edits if hooks didn't.
 
-9. **Universal Pre-Push CI Parity:**
+9. **Universal Pre-Push CI Parity & High-Speed Secure CI/CD Pipelines (`ci-cd-pipelines`):**
    - Before `git push` in any repo, run local CI gates (**Lint**, **Typecheck**, **Security**, **Tests**) and report pass/fail explicitly. Stop if any gate fails. Verify remote SHA (`git ls-remote`) and CI status after push. Never use `--no-verify` without explicit user instruction.
+   - On any CI/CD design, pipeline optimization, Dockerfile/runner tuning, or release workflow task, activate `~/.agents/skills/ci-cd-pipelines/SKILL.md`: **zero skipped tests/lints/security scans**, measure traces & runner CPU/RAM/swap first, pre-bake tooling into CI base images, use host `/cache/<repo>` volumes + incremental caches over zip caches, collapse fragmented jobs and parallelize inside jobs, eliminate synthetic sleeps & barrel-import bombs, pin digests/checksums, enforce `resource_group` serialization + batched SSH deploys with live verification, and cancel dead failed pipelines so they never starve shared runners.
 
 10. **Prove the Core First:**
     - For new/major features (skip small fixes/refactors/CRUD), test the riskiest core piece first against real prod constraints (hardware, latency, licenses, cost) before building UI/plumbing (`prove-core-first` + `prod-gate.mjs`). Stop on the first real blocker — zero fake stubs (`window.speechSynthesis`, etc.). Inspect real rendered media via `read_file` before claiming done/pushing.

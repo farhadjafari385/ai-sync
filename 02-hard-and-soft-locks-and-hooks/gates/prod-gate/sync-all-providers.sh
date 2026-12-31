@@ -17,6 +17,7 @@ CANON_CODEX_AGENTS="$HOME/.codex/AGENTS.md"
 CANON_SKILLS_DIR="$HOME/.gemini/config/skills"
 
 CORE_SKILLS=(
+  ci-cd-pipelines
   graphify
   impeccable
   product-design-ui-ux

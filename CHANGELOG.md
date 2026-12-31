@@ -2,6 +2,17 @@
 
 All notable changes to `ai-sync` are documented in this file.
 
+## [1.5.0] - 2026-12-31
+
+### Added — High-Speed, Zero-Skip, Production-Secure CI/CD Standard (`ci-cd-pipelines`)
+- **New Canonical Original MIT Skill (`03-skills/canonical-agents-skills/ci-cd-pipelines/`):**
+  - `SKILL.md`: 10 non-negotiable laws and 7-stage checklist for building and optimizing full, zero-skip, production-hardened, ultra-fast CI/CD pipelines across GitLab CI, GitHub Actions, Docker/BuildKit, and self-hosted runners (including disk-headroom checks, E2E harness dependency audits, neutral CI helper env var namespaces, unpacked digest-keyed symlink tool caches, `/etc/apt/apt.conf.d/99ci-cache` persistence, and parallel multi-repo CI sweeps).
+  - `references/stack-patterns.md`: Battle-tested per-stack recipes covering Python (`uv`, `pytest-xdist`, `flock` `mypy`, CPU-only test venv + full locked `uv export` `pip-audit`, persistent Unix-socket test harnesses), PHP/Laravel (ParaTest `--parallel`, `Dockerfile.base` layer ordering, pre-baked `:verify-base` Playwright image), Node/TypeScript/React/Vite/Next/Expo (barrel-import bans, `esbuild` minification, Brotli-5, warm `.eslintcache`/`.tsbuildinfo`, Vitest `isolate: false`, parallel Expo exports), Go/BuildKit (`docker buildx bake` + local BuildKit cache, checksum-verified unpacked symlink bootstraps, parallel `fuzz.sh`, safe `-race` timeouts, `pipefail` safety), Android/Gradle (`GRADLE_USER_HOME` + `ccache` persistent volumes, `npm install -g --prefix`), distroless container healthcheck parity, Trivy/Gitleaks/SSH-batched deploys, and swap-safe runner sizing & rollout discipline.
+- **Full Cross-Provider & Cross-OS Wiring:**
+  - Added `ci-cd-pipelines` to `CORE_SKILLS` in `sync-all-providers.mjs` and `sync-all-providers.sh` (plus OpenClaw skill linking in `lib/sync.sh` and `ai-sync.ps1`).
+  - Updated all 5 global CLI instruction files (`GEMINI.md`, `CLAUDE.md`, `codex/AGENTS.md`, `home/AGENTS.md`, `cursor/strict-engineering-rules.mdc`) to activate `ci-cd-pipelines` on every CI/CD, Dockerfile, runner-tuning, or release-workflow task.
+  - Added Section 13 to `RULES_AND_LESSONS_PLAYBOOK.md`, updated `00-INDEX/MANIFEST.json`, and extended `verify.sh` & `verify.ps1` to verify `ci-cd-pipelines` installation and rule parity.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added & Hardened — Enterprise UI/UX Zero-Defect Architecture (UI-GATE v4 + VISUAL-CHECK v3 + IMPECCABLE-BRIDGE + PROD-GATE Lock #9)

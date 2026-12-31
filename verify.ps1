@@ -193,6 +193,10 @@ if (-not (Test-Path $srGen)) {
 foreach ($rf in @("AGENTS.md", ".claude\CLAUDE.md", ".codex\AGENTS.md", ".gemini\config\GEMINI.md", ".cursor\rules\strict-engineering-rules.mdc")) {
   $rp = Join-Path $TargetHome $rf
   if (-not (Test-Path $rp) -or -not ((Get-Content $rp -Raw) -match "strict-engineering-rules")) { $srErr += "missing-rule:$rf" }
+  if (-not (Test-Path $rp) -or -not ((Get-Content $rp -Raw) -match "ci-cd-pipelines")) { $srErr += "missing-ci-rule:$rf" }
+}
+foreach ($cf in @(".agents\skills\ci-cd-pipelines\SKILL.md", ".agents\skills\ci-cd-pipelines\references\stack-patterns.md")) {
+  if (-not (Test-Path (Join-Path $TargetHome $cf))) { $srErr += "missing:$cf" }
 }
 if ($srErr.Count -eq 0) { Pass-Check "12. strict-engineering-rules skill, global rules & report generator OK" }
 else { Fail-Check "12. strict-engineering-rules check" ($srErr -join "; ") }

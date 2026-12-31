@@ -20,6 +20,7 @@ const CANON_CODEX_AGENTS = path.join(HOME, '.codex', 'AGENTS.md');
 const CANON_SKILLS_DIR = path.join(HOME, '.gemini', 'config', 'skills');
 
 const CORE_SKILLS = [
+  'ci-cd-pipelines',
   'graphify',
   'impeccable',
   'product-design-ui-ux',

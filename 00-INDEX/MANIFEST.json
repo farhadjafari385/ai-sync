@@ -1,23 +1,23 @@
 {
   "summary": {
-    "generated_at": "2026-12-29T14:01:34.912752+00:00",
+    "generated_at": "2026-12-31T05:52:48.194517+00:00",
     "bundle_name": "AI-CLI-T3-Rules-Skills-Locks",
     "privacy_mode": "zero-tokens-zero-personal-data-zero-third-party-redistribution",
-    "total_files": 136,
-    "total_bytes": 831749,
-    "total_mb": 0.79,
+    "total_files": 138,
+    "total_bytes": 994500,
+    "total_mb": 0.95,
     "sections": {
       "01-global-md-instructions": {
         "files": 9,
-        "bytes": 72914
+        "bytes": 89184
       },
       "02-hard-and-soft-locks-and-hooks": {
         "files": 42,
-        "bytes": 352332
+        "bytes": 475217
       },
       "03-skills": {
-        "files": 8,
-        "bytes": 82557
+        "files": 10,
+        "bytes": 106103
       },
       "04-subagents-and-personas": {
         "files": 54,
@@ -25,14 +25,14 @@
       },
       "05-cli-and-t3-configs": {
         "files": 14,
-        "bytes": 23643
+        "bytes": 23693
       },
       "07-runtime-tools-and-mcp": {
         "files": 9,
         "bytes": 131526
       }
     },
-    "manifest_entry_count": 136,
+    "manifest_entry_count": 138,
     "skipped_missing": []
   },
   "entries": [
@@ -40,35 +40,35 @@
       "destination": "01-global-md-instructions/antigravity-gemini/GEMINI.md",
       "kind": "file",
       "files": 1,
-      "bytes": 8758,
+      "bytes": 11285,
       "sanitized": true
     },
     {
       "destination": "01-global-md-instructions/claude/CLAUDE.md",
       "kind": "file",
       "files": 1,
-      "bytes": 13812,
+      "bytes": 16095,
       "sanitized": true
     },
     {
       "destination": "01-global-md-instructions/codex/AGENTS.md",
       "kind": "file",
       "files": 1,
-      "bytes": 13142,
+      "bytes": 15441,
       "sanitized": true
     },
     {
       "destination": "01-global-md-instructions/cursor/strict-engineering-rules.mdc",
       "kind": "file",
       "files": 1,
-      "bytes": 3750,
+      "bytes": 4695,
       "sanitized": true
     },
     {
       "destination": "01-global-md-instructions/home/AGENTS.md",
       "kind": "file",
       "files": 1,
-      "bytes": 3950,
+      "bytes": 5320,
       "sanitized": true
     },
     {
@@ -82,7 +82,7 @@
       "destination": "01-global-md-instructions/standards/DESIGN_STANDARD.md",
       "kind": "file",
       "files": 1,
-      "bytes": 8276,
+      "bytes": 11499,
       "sanitized": true
     },
     {
@@ -96,7 +96,7 @@
       "destination": "01-global-md-instructions/standards/PROD_SAFETY_STANDARD.md",
       "kind": "file",
       "files": 1,
-      "bytes": 4681,
+      "bytes": 8304,
       "sanitized": true
     },
     {
@@ -194,42 +194,42 @@
       "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/PROD_SAFETY_STANDARD.md",
       "kind": "file",
       "files": 1,
-      "bytes": 4681,
+      "bytes": 8304,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/compaction-guard.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 3996,
+      "bytes": 4984,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/prod-gate.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 126925,
+      "bytes": 179476,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/sync-all-providers.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 5722,
+      "bytes": 5759,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/prod-gate/sync-all-providers.sh",
       "kind": "file",
       "files": 1,
-      "bytes": 3313,
+      "bytes": 3344,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/DESIGN_STANDARD.md",
       "kind": "file",
       "files": 1,
-      "bytes": 8276,
+      "bytes": 11499,
       "sanitized": true
     },
     {
@@ -271,7 +271,7 @@
       "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/git-hooks/pre-push",
       "kind": "file",
       "files": 1,
-      "bytes": 7434,
+      "bytes": 7998,
       "sanitized": true
     },
     {
@@ -285,63 +285,63 @@
       "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-gate.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 44240,
+      "bytes": 73609,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/ui-init.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 15934,
+      "bytes": 17036,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/gates/ui-gate/visual-check.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 19150,
+      "bytes": 50533,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/claude-settings.json",
       "kind": "file",
       "files": 1,
-      "bytes": 4062,
+      "bytes": 4121,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/claude_own-settings.json",
       "kind": "file",
       "files": 1,
-      "bytes": 3859,
+      "bytes": 3918,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/codex-hooks.json",
       "kind": "file",
       "files": 1,
-      "bytes": 3013,
+      "bytes": 3025,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/cursor-hooks.json",
       "kind": "file",
       "files": 1,
-      "bytes": 1182,
+      "bytes": 1135,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/gemini-antigravity-hooks.json",
       "kind": "file",
       "files": 1,
-      "bytes": 3580,
+      "bytes": 3461,
       "sanitized": true
     },
     {
       "destination": "02-hard-and-soft-locks-and-hooks/provider-hook-configs/gemini-cli-settings.json",
       "kind": "file",
       "files": 1,
-      "bytes": 433,
+      "bytes": 483,
       "sanitized": true
     },
     {
@@ -408,10 +408,24 @@
       "sanitized": true
     },
     {
+      "destination": "03-skills/canonical-agents-skills/ci-cd-pipelines/SKILL.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 10529,
+      "sanitized": true
+    },
+    {
+      "destination": "03-skills/canonical-agents-skills/ci-cd-pipelines/references/stack-patterns.md",
+      "kind": "file",
+      "files": 1,
+      "bytes": 10328,
+      "sanitized": true
+    },
+    {
       "destination": "03-skills/canonical-agents-skills/product-design-ui-ux/SKILL.md",
       "kind": "file",
       "files": 1,
-      "bytes": 8161,
+      "bytes": 9659,
       "sanitized": true
     },
     {
@@ -432,7 +446,7 @@
       "destination": "03-skills/canonical-agents-skills/strict-engineering-rules/SKILL.md",
       "kind": "file",
       "files": 1,
-      "bytes": 9598,
+      "bytes": 10869,
       "sanitized": true
     },
     {
@@ -446,7 +460,7 @@
       "destination": "03-skills/canonical-agents-skills/strict-engineering-rules/scripts/generate-test-report.mjs",
       "kind": "file",
       "files": 1,
-      "bytes": 44462,
+      "bytes": 44382,
       "sanitized": true
     },
     {
@@ -880,7 +894,7 @@
       "destination": "05-cli-and-t3-configs/gemini-antigravity/settings.json",
       "kind": "file",
       "files": 1,
-      "bytes": 433,
+      "bytes": 483,
       "sanitized": true
     },
     {

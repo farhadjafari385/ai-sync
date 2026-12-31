@@ -293,7 +293,9 @@ fi
 sr_err=""
 SR_DIR="$TARGET_HOME/.agents/skills/strict-engineering-rules"
 SR_GEN="$SR_DIR/scripts/generate-test-report.mjs"
-for req in "$SR_DIR/SKILL.md" "$SR_GEN" "$SR_DIR/references/html-report-guide.md"; do
+for req in "$SR_DIR/SKILL.md" "$SR_GEN" "$SR_DIR/references/html-report-guide.md" \
+  "$TARGET_HOME/.agents/skills/ci-cd-pipelines/SKILL.md" \
+  "$TARGET_HOME/.agents/skills/ci-cd-pipelines/references/stack-patterns.md"; do
   [ -f "$req" ] || sr_err="${sr_err}missing:$req "
 done
 if [ -f "$SR_GEN" ]; then
@@ -314,6 +316,7 @@ for sdir in \
   "$TARGET_HOME/.openclaw/skills"; do
   [ -d "$sdir" ] || continue
   [ -e "$sdir/strict-engineering-rules/SKILL.md" ] || sr_err="${sr_err}missing-link:$sdir/strict-engineering-rules "
+  [ -e "$sdir/ci-cd-pipelines/SKILL.md" ] || sr_err="${sr_err}missing-link:$sdir/ci-cd-pipelines "
 done
 for rfile in \
   "$TARGET_HOME/AGENTS.md" \
@@ -323,6 +326,9 @@ for rfile in \
   "$TARGET_HOME/.cursor/rules/strict-engineering-rules.mdc"; do
   if [ ! -f "$rfile" ] || ! grep -q 'strict-engineering-rules' "$rfile"; then
     sr_err="${sr_err}missing-rule:$rfile "
+  fi
+  if [ ! -f "$rfile" ] || ! grep -q 'ci-cd-pipelines' "$rfile"; then
+    sr_err="${sr_err}missing-ci-rule:$rfile "
   fi
 done
 if [ -f "$SR_GEN" ] && [ -f "$TARGET_HOME/.config/ui-gate/ui-gate.mjs" ]; then

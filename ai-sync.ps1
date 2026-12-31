@@ -449,6 +449,7 @@ function Invoke-InstallPipeline {
     if (-not $DryRun) {
       New-Item -ItemType Directory -Force -Path (Join-Path $TargetHome ".openclaw\skills") | Out-Null
       Invoke-MergePy @("link-or-copy", "--src", (Join-Path $TargetHome ".agents\skills\strict-engineering-rules"), "--dst", (Join-Path $TargetHome ".openclaw\skills\strict-engineering-rules")) | Out-Null
+      Invoke-MergePy @("link-or-copy", "--src", (Join-Path $TargetHome ".agents\skills\ci-cd-pipelines"), "--dst", (Join-Path $TargetHome ".openclaw\skills\ci-cd-pipelines")) | Out-Null
     }
   }
 
