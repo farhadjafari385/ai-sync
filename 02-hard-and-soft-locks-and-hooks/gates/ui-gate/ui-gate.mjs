@@ -741,9 +741,12 @@ export function auditContent(filePath, content, opts = {}) {
     }
 
     // 14C. Raw native <select> walls in Golden Stack / primitive-UI apps
+    // In JSX/TSX, uppercase <Select> is a React component (AntD/Radix/MUI/shadcn), not raw HTML <select>.
+    const isJsxFile = /\.(tsx|jsx)$/i.test(filePath);
+    const selectTagRe = isJsxFile ? /<select\b/ : /<select\b/i;
     const selectHits = [];
     for (let li = 0; li < lines.length; li++) {
-      if (/<select\b/i.test(lines[li])) {
+      if (selectTagRe.test(lines[li])) {
         const ctxWindow = `${lines[Math.max(0, li - 2)] || ''}\n${lines[Math.max(0, li - 1)] || ''}\n${lines[li]}`;
         if (!/ui-gate-allow:\s*native-select/i.test(ctxWindow)) {
           selectHits.push(li + 1);
@@ -878,6 +881,20 @@ function detectWebApps(rootDir) {
     try {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
       const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+      const workspaces = Array.isArray(pkg.workspaces)
+        ? pkg.workspaces
+        : (pkg.workspaces && Array.isArray(pkg.workspaces.packages) ? pkg.workspaces.packages : []);
+      for (const ws of workspaces) {
+        if (typeof ws !== 'string' || /[*?[\]]/.test(ws)) continue;
+        const wsPkgPath = path.join(dir, ws, 'package.json');
+        if (!fs.existsSync(wsPkgPath)) continue;
+        try {
+          const wsPkg = JSON.parse(fs.readFileSync(wsPkgPath, 'utf8'));
+          Object.assign(deps, wsPkg.dependencies || {}, wsPkg.devDependencies || {});
+        } catch {
+          // ignore malformed workspace package.json
+        }
+      }
       const depNames = Object.keys(deps);
       const isFrontend = depNames.some(d =>
         ['react', 'next', 'vue', 'svelte', 'astro', 'vite', 'expo', 'react-native', 'tailwindcss', '@angular/core'].includes(d)
@@ -1089,7 +1106,8 @@ export function auditProject(rootDir) {
       }
 
       if (/\.(tsx|jsx|vue|svelte)$/i.test(sf)) {
-        const selects = (txt.match(/<select\b/gi) || []).length;
+        const selRe = /\.(tsx|jsx)$/i.test(sf) ? /<select\b/g : /<select\b/gi;
+        const selects = (txt.match(selRe) || []).length;
         const waived = (txt.match(/ui-gate-allow:\s*native-select/gi) || []).length;
         rawSelectTotal += Math.max(0, selects - waived);
       }
